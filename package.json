@@ -1,0 +1,40 @@
+{
+  "name": "sheba-wells-therapies",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "argon2",
+      "esbuild",
+      "prisma",
+      "sharp"
+    ]
+  },
+  "scripts": {
+    "dev": "pnpm --filter @sheba/shared build && dotenv -e .env -- concurrently -k -n api,web -c green,blue \"pnpm --filter @sheba/api start:dev\" \"pnpm --filter @sheba/web dev\"",
+    "build": "pnpm db:generate && pnpm --filter @sheba/shared build && pnpm --filter @sheba/api build && pnpm --filter @sheba/web build",
+    "lint": "pnpm --filter @sheba/api lint && pnpm --filter @sheba/web lint",
+    "typecheck": "pnpm db:generate && pnpm --filter @sheba/shared build && pnpm --filter @sheba/api typecheck && pnpm --filter @sheba/web typecheck",
+    "test": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/api test",
+    "test:integration": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/api test:integration",
+    "test:e2e": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/api build && pnpm --filter @sheba/web test:e2e",
+    "db:generate": "pnpm --filter @sheba/database generate",
+    "db:migrate": "pnpm --filter @sheba/database migrate",
+    "db:seed": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/database seed",
+    "db:verify": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/database verify",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "concurrently": "9.1.2",
+    "cross-env": "7.0.3",
+    "dotenv-cli": "8.0.0",
+    "prettier": "3.5.3",
+    "typescript": "5.9.3"
+  }
+}

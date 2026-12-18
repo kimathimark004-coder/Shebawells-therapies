@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: sheba_wells
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sheba_wells"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/sheba_wells?schema=public
+      API_PORT: 4000
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      API_URL_INTERNAL: http://localhost:4000
+      SESSION_COOKIE_SECURE: "false"
+      BOOKING_SLOT_INTERVAL_MINUTES: 30
+      DEPLOYMENT_ENV: production
+      NODE_ENV: test
+      CI: "true"
+      RUN_DB_INTEGRATION: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.4
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - name: Create ephemeral test credentials
+        run: |
+          node -e "const fs=require('node:fs');const crypto=require('node:crypto');fs.appendFileSync(process.env.GITHUB_ENV,'ADMIN_EMAIL=ci-'+crypto.randomUUID()+'@invalid.test\nADMIN_PASSWORD='+crypto.randomBytes(32).toString('base64url')+'\nSESSION_SECRET='+crypto.randomBytes(32).toString('base64url')+'\n')"
+      - run: pnpm db:generate
+      - run: pnpm db:verify
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Verify production content gates
+        run: pnpm --filter @sheba/web exec cross-env NODE_ENV=production SESSION_COOKIE_SECURE=true playwright test tests/production-content-gate.spec.ts
+      - run: pnpm --filter @sheba/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
