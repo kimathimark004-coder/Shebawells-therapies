@@ -18,3 +18,7 @@ test-results/
 # Local ZIP archives (source folders are tracked instead)
 *.zip
 
+
+.zip 1
+
+.impeccable/hook.cache.json
