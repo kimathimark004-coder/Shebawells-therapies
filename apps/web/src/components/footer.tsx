@@ -36,9 +36,6 @@ export function Footer({
             <span>{displayName}</span>
           </Link>
           <p className="footer-note">{siteContent.identity.location.value}</p>
-          <p className="footer-registration">
-            {siteContent.identity.registration.value}
-          </p>
         </div>
         <div>
           <p className="footer-label">Explore</p>
@@ -72,7 +69,7 @@ export function Footer({
         <span>
           © {new Date().getFullYear()} {displayName}
         </span>
-        <span>{siteContent.identity.location.value}</span>
+        <span>In immediate danger? Call <a href="tel:999">999</a> or <a href="tel:112">112</a> · {siteContent.identity.location.value}</span>
       </div>
     </footer>
   );

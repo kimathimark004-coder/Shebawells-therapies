@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { apiRequest } from "@/lib/api";
+import { apiGetClient, apiRequest } from "@/lib/api";
 import Link from "next/link";
 
 type Section = "overview" | "bookings" | "availability" | "services" | "journal" | "settings";
@@ -13,10 +13,8 @@ type Exception = { id: string; date: string; isAvailable: boolean; reason: strin
 type Settings = { bookingTimezone: string; minimumNoticeHours: number; bookingWindowDays: number };
 type Audit = { id: string; action: string; targetType: string; targetId: string; createdAt: string; actor: { email: string } };
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"}/api${path}`, { credentials: "include", cache: "no-store" });
-  if (!response.ok) throw new Error(response.status === 401 ? "Your session has ended. Please sign in again." : "Could not load this information.");
-  return response.json() as Promise<T>;
+function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return apiGetClient<T>(path, { signal });
 }
 
 function Status({ status }: { status: string }) {
@@ -62,13 +60,18 @@ function Overview() {
 function BookingTable({ items, onChanged }: { items: Booking[]; onChanged: () => void }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   async function change(booking: Booking, status: string) {
-    setMessage(""); setError("");
+    if (busyId) return;
+    setMessage(""); setError(""); setBusyId(booking.id);
     try {
       await apiRequest(`/admin/bookings/${booking.id}`, "PATCH", { status, adminNotes: booking.adminNotes || undefined });
+      setConfirmCancelId(null);
       setMessage(`Request ${booking.reference} updated.`);
       onChanged();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update appointment."); }
+    finally { setBusyId(null); }
   }
   return <>
     <Message text={message} /><Message text={error} error />
@@ -78,8 +81,7 @@ function BookingTable({ items, onChanged }: { items: Booking[]; onChanged: () =>
         <td><Link className="text-link" href={`/admin/bookings/${booking.id}`}>{booking.clientName}</Link><br /><a href={`mailto:${booking.clientEmail}`}>{booking.clientEmail}</a>{booking.clientPhone && <><br />{booking.clientPhone}</>}{booking.logisticalNote && <p className="muted">{booking.logisticalNote}</p>}</td>
         <td>{booking.service.name}<br /><span className="muted">{booking.service.durationMinutes} min</span></td>
         <td><Status status={booking.status} /></td>
-        <td>{booking.status === "PENDING" && <div className="admin-toolbar"><button className="button button-outline" onClick={() => void change(booking, "CONFIRMED")}>Confirm</button><button className="button button-outline" onClick={() => void change(booking, "CANCELLED")}>Cancel</button></div>}
-          {booking.status === "CONFIRMED" && <div className="admin-toolbar"><button className="button button-outline" onClick={() => void change(booking, "COMPLETED")}>Complete</button><button className="button button-outline" onClick={() => void change(booking, "CANCELLED")}>Cancel</button></div>}</td>
+        <td>{(booking.status === "PENDING" || booking.status === "CONFIRMED") && <div className="admin-toolbar">{booking.status === "PENDING" && <button type="button" className="button button-outline" disabled={busyId === booking.id} onClick={() => void change(booking, "CONFIRMED")}>Confirm</button>}{booking.status === "CONFIRMED" && <button type="button" className="button button-outline" disabled={busyId === booking.id} onClick={() => void change(booking, "COMPLETED")}>Complete</button>}{confirmCancelId === booking.id ? <><button type="button" className="button button-dark" disabled={busyId === booking.id} onClick={() => void change(booking, "CANCELLED")}>Yes, cancel</button><button type="button" className="button button-outline" disabled={busyId === booking.id} onClick={() => setConfirmCancelId(null)}>Keep</button></> : <button type="button" className="button button-outline" disabled={busyId === booking.id} onClick={() => setConfirmCancelId(booking.id)}>Cancel</button>}</div>}</td>
       </tr>)}
     </tbody></table></div>
   </>;
@@ -107,22 +109,24 @@ function Bookings() {
   const [date, setDate] = useState("");
   const [sort, setSort] = useState<"asc" | "desc">("desc");
   const [view, setView] = useState<"table" | "agenda">("table");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [error, setError] = useState("");
-  const refresh = useCallback(async () => {
+  useEffect(() => { const timer = window.setTimeout(() => setDebouncedQuery(query), 250); return () => window.clearTimeout(timer); }, [query]);
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     const params = new URLSearchParams({ page: String(page), pageSize: "20", sort });
     if (status) params.set("status", status);
-    if (query) params.set("q", query);
+    if (debouncedQuery) params.set("q", debouncedQuery);
     if (date) params.set("date", date);
     try {
-      const result = await get<{ items: Booking[]; totalPages: number }>(`/admin/bookings?${params}`);
+      const result = await get<{ items: Booking[]; totalPages: number }>(`/admin/bookings?${params}`, signal);
       setItems(result.items); setPages(result.totalPages); setError("");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not load requests."); }
-  }, [page, status, query, date, sort]);
-  useEffect(() => { void refresh(); }, [refresh]);
+    } catch (reason) { if (signal?.aborted) return; setError(reason instanceof Error ? reason.message : "Could not load requests."); }
+  }, [page, status, debouncedQuery, date, sort]);
+  useEffect(() => { const controller = new AbortController(); void refresh(controller.signal); return () => controller.abort(); }, [refresh]);
   return <section className="admin-panel">
     <h2>Appointments</h2><p className="muted">Search and filter the full booking list. Pending requests have not been confirmed.</p>
     <div className="admin-toolbar">
-      <label className="sr-only" htmlFor="booking-search">Search appointments by name, email or reference</label><input id="booking-search" value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} />
+      <label className="sr-only" htmlFor="booking-search">Search appointments by name, email or reference</label><input id="booking-search" placeholder="Search name, email or reference" value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} />
       <label className="sr-only" htmlFor="booking-status">Filter by status</label><select id="booking-status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="">All statuses</option>{["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"].map((item) => <option key={item}>{item}</option>)}</select>
       <label className="sr-only" htmlFor="booking-date">Filter by date</label><input id="booking-date" type="date" value={date} onChange={(event) => { setPage(1); setDate(event.target.value); }} />
       <label className="sr-only" htmlFor="booking-sort">Sort appointments</label><select id="booking-sort" value={sort} onChange={(event) => { setPage(1); setSort(event.target.value as "asc" | "desc"); }}><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>

@@ -1,16 +1,18 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingFlow } from "@/components/forms";
 import { apiGet } from "@/lib/api";
 import type { PublicService } from "@sheba/shared";
 import { siteContent, visibleServiceSlugs } from "@sheba/shared";
 import { canPreviewDrafts, isVisible, publicLinks } from "@/lib/content";
-import { DraftNote } from "@/components/content-status-note";
+import { buildPageMetadata } from "@/lib/seo";
+import { UrgentSupport } from "@/components/urgent-support";
 
-export const metadata: Metadata = {
-  title: "Request a session",
-  description: "Request a 60-minute therapy session in Nairobi or online.",
-};
+export const metadata = buildPageMetadata({
+  title: "Request a Therapy Session",
+  description:
+    "Request a confidential individual (60 minutes, KSH 3,000) or couples (2 hours, KSH 6,000) therapy session in Nairobi or online.",
+  path: "/booking",
+});
 
 export default async function BookingPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
   if (!publicLinks().booking) notFound();
@@ -21,20 +23,26 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
     const available = await apiGet<PublicService[]>("/services");
     const visibleSlugs = new Set(visibleServiceSlugs(canPreviewDrafts()));
     services = available.filter((service) => visibleSlugs.has(service.slug));
-  } catch { serviceUnavailable = true; }
+  } catch {
+    serviceUnavailable = true;
+  }
   if (!serviceUnavailable && services.length === 0) notFound();
-  const showResponseDraft = isVisible(siteContent.booking.requestResponse.status);
-  const showCancellationDraft = isVisible(siteContent.booking.cancellation.status);
+  const showResponse = isVisible(siteContent.booking.requestResponse.status);
+  const showCancellation = isVisible(siteContent.booking.cancellation.status);
   return (
     <>
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">Session request</span>
-          <h1>Choose a time to talk.</h1>
+          <h1>Choose a time that feels manageable.</h1>
           <p>
-            Sessions are {siteContent.identity.sessionLengthMinutes.value} minutes, in person or online, in {siteContent.identity.location.value}.
+            Individual sessions are 60 minutes (KSH 3,000) and couples sessions are 2 hours (KSH 6,000),
+            in person or online in {siteContent.identity.location.value}.
           </p>
-          <p>Times are shown in {siteContent.booking.timezone.value}.</p>
+          <p>
+            Times are shown in {siteContent.booking.timezone.value}. There is no pressure — your request
+            remains pending until we confirm it with you directly.
+          </p>
         </div>
       </section>
       <BookingFlow
@@ -43,22 +51,19 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
         serviceUnavailable={serviceUnavailable}
         initialTimezone={siteContent.booking.timezone.value}
       />
-      {(showResponseDraft || showCancellationDraft) && (
-        <section className="container booking-policy-preview" aria-label="Draft booking notes">
-          {showResponseDraft && (
-            <div className="draft-copy">
-              <DraftNote status={siteContent.booking.requestResponse.status} />
-              <p>{siteContent.booking.requestResponse.value}</p>
-            </div>
-          )}
-          {showCancellationDraft && (
-            <div className="draft-copy">
-              <DraftNote status={siteContent.booking.cancellation.status} />
-              <p>{siteContent.booking.cancellation.value}</p>
-            </div>
-          )}
-        </section>
-      )}
+      <section className="container booking-policy-preview" aria-label="Booking information">
+        {showResponse && (
+          <div className="notice-box">
+            <p style={{ margin: 0 }}>{siteContent.booking.requestResponse.value}</p>
+          </div>
+        )}
+        {showCancellation && (
+          <div className="draft-copy">
+            <p>{siteContent.booking.cancellation.value}</p>
+          </div>
+        )}
+        <UrgentSupport />
+      </section>
     </>
   );
 }

@@ -4,9 +4,12 @@ export default function NotFound() {
   return (
     <section className="page-hero">
       <div className="container">
-        <span className="eyebrow">Not found</span>
-        <h1>This page isn’t here.</h1>
-        <p>The page may have moved or is not currently published.</p>
+        <span className="eyebrow">Page not found</span>
+        <h1>We couldn’t find that page.</h1>
+        <p>
+          It may have moved or isn’t published right now. You’re welcome back on the home
+          page, or reach out directly if you were looking for something specific.
+        </p>
         <div className="hero-actions" style={{ marginTop: 24 }}>
           <Link className="button button-dark" href="/">
             Return home <span aria-hidden="true">↗</span>

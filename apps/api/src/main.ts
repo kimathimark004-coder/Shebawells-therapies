@@ -13,7 +13,7 @@ loadEnv({ path: process.env.ENV_FILE || "../../.env" });
 async function bootstrap() {
   const databaseUrl = process.env.DATABASE_URL;
   const secret = process.env.SESSION_SECRET;
-  const webOrigin = process.env.WEB_ORIGIN || "http://localhost:3000";
+  const webOrigin = (process.env.WEB_ORIGIN || "http://localhost:3000").replace(/\/+$/, "");
   if (!databaseUrl) throw new Error("DATABASE_URL is required.");
   if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
   if (process.env.NODE_ENV === "production" && process.env.SESSION_COOKIE_SECURE !== "true") {

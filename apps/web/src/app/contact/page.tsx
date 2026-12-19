@@ -1,14 +1,16 @@
-import type { Metadata } from "next";
 import { ContactForm } from "@/components/forms";
-import { DraftNote } from "@/components/content-status-note";
 import { UrgentSupport } from "@/components/urgent-support";
+import { Reveal } from "@/components/reveal";
 import { canPreviewDrafts, isVisible, publicLinks } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 import { siteContent } from "@sheba/shared";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Contact Shebawells Therapies in Nairobi by phone or email.",
-};
+export const metadata = buildPageMetadata({
+  title: "Contact Shebawells Therapies in Nairobi",
+  description:
+    "Reach Dorcas Marangu at Shebawells Therapies in Nairobi by phone, email, or a private enquiry. Confidential individual and couples counselling.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   const links = publicLinks();
@@ -18,24 +20,21 @@ export default function ContactPage() {
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">Contact</span>
-          <h1>Get in touch.</h1>
+          <h1>We’re here whenever you’re ready.</h1>
           <p>
-            Reach {siteContent.identity.name.value} in {siteContent.identity.location.value}.
-            There is no pressure to have everything figured out before you write or call.
+            Reaching out can feel like the hardest step. You don’t need the right words
+            or everything figured out before you write or call — a simple hello is enough.
           </p>
         </div>
       </section>
       <section className="content-section">
-        <div className={`container contact-grid ${links.contactForm ? "" : "contact-grid-single"}`}>
+        <Reveal className={`container contact-grid ${links.contactForm ? "" : "contact-grid-single"}`}>
           <aside className="contact-aside">
-            <span className="eyebrow">Contact details</span>
-            <h2>Whenever you are ready.</h2>
+            <span className="eyebrow">Reach the practice</span>
+            <h2>Start a gentle conversation.</h2>
             <p>
-              {siteContent.identity.location.value} ·{" "}
-              {siteContent.identity.sessionLengthMinutes.value}-minute sessions (
-              {siteContent.identity.sessionFormats.value
-                .map((format) => format.toLowerCase())
-                .join(" and ")})
+              {siteContent.identity.location.value} · Individual (60 min) &amp; Couples (2 hr)
+              sessions, in person or online, in {siteContent.identity.languages.value.join(" and ")}.
             </p>
             <div className="contact-methods">
               <div className="contact-method-item">
@@ -53,32 +52,29 @@ export default function ContactPage() {
                 </div>
               </div>
               <div className="contact-method-item">
-                <span className="eyebrow">Video</span>
+                <span className="eyebrow">Video resources</span>
                 <a className="text-link" href={contact.youtube} target="_blank" rel="noopener noreferrer">
-                  YouTube <span className="sr-only">(opens in a new tab)</span>
+                  Shebawells on YouTube <span className="sr-only">(opens in a new tab)</span>
                   <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </div>
             <p className="contact-fee-note">{siteContent.serviceFeeNotice.value}</p>
-            <p className="contact-care-note">{siteContent.careNotice.value}</p>
+            <p className="contact-care-note">
+              Your message is kept strictly confidential. {siteContent.careNotice.value}
+            </p>
             <UrgentSupport />
           </aside>
           {links.contactForm && (
             <div className="contact-form-panel">
-              <DraftNote status={siteContent.contact.enquiryForm.status} />
-              {isDraftResponseTimeVisible() && (
+              {isVisible(siteContent.contact.responseTime.status) && (
                 <p className="contact-response-note">{siteContent.contact.responseTime.value}</p>
               )}
               <ContactForm privacyDraft={canPreviewDrafts()} />
             </div>
           )}
-        </div>
+        </Reveal>
       </section>
     </>
   );
-}
-
-function isDraftResponseTimeVisible() {
-  return isVisible(siteContent.contact.responseTime.status);
 }

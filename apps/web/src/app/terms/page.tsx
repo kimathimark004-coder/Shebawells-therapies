@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DraftNote } from "@/components/content-status-note";
-import { canPreviewDrafts, isVisible } from "@/lib/content";
+import { isVisible } from "@/lib/content";
 import { siteContent } from "@sheba/shared";
 
 export const metadata: Metadata = {
-  title: "Terms",
+  title: "Terms of use",
+  description: "Terms for using the Shebawells Therapies website and requesting appointments.",
   robots: { index: false, follow: false },
 };
 
 export default function TermsPage() {
   const legal = siteContent.legal.terms;
   if (!isVisible(legal.status)) notFound();
-
+  const email = siteContent.contact.publicDetails.value.email;
   return (
     <>
       <section className="page-hero">
@@ -25,37 +26,36 @@ export default function TermsPage() {
       </section>
       <section className="content-section">
         <article className="container content-narrow legal-draft">
-          {canPreviewDrafts() && (
-            <p className="notice-box">For counsel review. Not final legal text.</p>
-          )}
+          <p className="notice-box">
+            Draft for review by Dorcas Marangu and legal counsel before final publication.
+          </p>
           <h2>Who we are</h2>
           <p>
-            Shebawells Therapies provides therapy sessions in Nairobi, Kenya.
-            Contact:{" "}
-            <a href={`mailto:${siteContent.contact.publicDetails.value.email}`}>
-              {siteContent.contact.publicDetails.value.email}
-            </a>
-            .
+            {siteContent.identity.legalName.value} offers 60-minute individual therapy and 2-hour couples counselling
+            sessions in person and online in {siteContent.identity.location.value}.
+            Contact: <a href={`mailto:${email}`}>{email}</a>.
           </p>
-          <h2>Appointment requests</h2>
+          <h2>Appointment requests and fees</h2>
           <p>
-            A request is pending until the practice replies to confirm it.
-            Booking terms and any related fee rules are {legal.unknown}.
+            Submitting a request through this website does not automatically confirm a
+            session. Requests remain pending until the practice replies to confirm. Current
+            published fees: {siteContent.serviceFeeNotice.value} Payment timing and accepted
+            methods: {legal.unknown}.
           </p>
-          {isVisible(siteContent.booking.cancellation.status) && (
-            <>
-              <DraftNote status={siteContent.booking.cancellation.status} />
-              <h2>Cancellations and changes</h2>
-              <p>{siteContent.booking.cancellation.value}</p>
-            </>
-          )}
-          <p>Late arrival, missed appointments and refund terms are {legal.unknown}.</p>
-          <h2>Using this website</h2>
-          <p>{legal.unknown}</p>
+          <h2>Cancellations, rescheduling, and missed sessions</h2>
+          <p>{siteContent.booking.cancellation.value}</p>
+          <p>
+            Confirm final late-arrival, missed-session, and refund rules: {legal.unknown}.
+          </p>
+          <h2>Not an emergency service</h2>
+          <p>
+            {siteContent.careNotice.value} {siteContent.urgentSupport.message}
+          </p>
           <h2>Governing law</h2>
           <p>
-            This draft is intended for use in {siteContent.legal.jurisdiction.value}.
-            Applicable law and dispute terms are {legal.unknown}.
+            These terms are intended to be governed by the laws of{" "}
+            {siteContent.legal.jurisdiction.value}. Confirm final dispute-resolution wording:{" "}
+            {legal.unknown}.
           </p>
         </article>
       </section>

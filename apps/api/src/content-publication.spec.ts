@@ -5,15 +5,21 @@ import {
   visibleServiceSlugs,
 } from "@sheba/shared";
 
-test("production service allowlist excludes every draft service", () => {
-  assert.deepEqual(visibleServiceSlugs(false), []);
+test("production service allowlist includes all approved services", () => {
+  assert.deepEqual(visibleServiceSlugs(false), [
+    "individual-therapy",
+    "couples-counselling",
+    "group-sessions",
+  ]);
 });
 
-test("staging preview can show draft services but never an unapproved journal", () => {
+test("journal exposes only owner-approved articles", () => {
   assert.deepEqual(visibleServiceSlugs(true), [
     "individual-therapy",
     "couples-counselling",
     "group-sessions",
   ]);
-  assert.deepEqual(approvedJournalSlugs(), []);
+  assert.deepEqual(approvedJournalSlugs(), [
+    "understanding-anxiety-and-gentle-ways-to-cope",
+  ]);
 });

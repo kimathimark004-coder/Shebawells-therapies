@@ -73,6 +73,27 @@ async function main() {
     data: { active: false },
   });
 
+
+  for (const entry of siteContent.journal.articles) {
+    if (entry.status !== "APPROVED") continue;
+    operation = "journal setup";
+    const article = entry.value;
+    await prisma.journalPost.upsert({
+      where: { slug: article.slug },
+      update: {},
+      create: {
+        title: article.title,
+        slug: article.slug,
+        excerpt: article.excerpt,
+        body: { blocks: article.body.blocks.map((block) => ({ type: block.type, text: block.text })) },
+        status: "PUBLISHED",
+        authorDisplayName: article.authorDisplayName,
+        publishedAt: new Date(article.publishedAt),
+        seoTitle: article.title,
+        seoDescription: article.excerpt,
+      },
+    });
+  }
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (email && password) {

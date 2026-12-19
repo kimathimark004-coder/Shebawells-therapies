@@ -3,10 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiRequest } from "@/lib/api";
+import { ApiError, apiGetClient, apiRequest, formatDateOnly } from "@/lib/api";
 import { siteContent } from "@sheba/shared";
-import { DraftNote } from "@/components/content-status-note";
-
 export function ContactForm({ privacyDraft }: { privacyDraft: boolean }) {
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -47,7 +45,6 @@ export function ContactForm({ privacyDraft }: { privacyDraft: boolean }) {
     return (
       <div className="success-panel success-panel-inline" role="status" tabIndex={-1} ref={successRef}>
         <span className="success-icon" aria-hidden="true">✓</span>
-        <DraftNote status={siteContent.contact.responseTime.status} />
         <h2>Thank you for reaching out.</h2>
         <p>{siteContent.contact.responseTime.value}</p>
         <div className="hero-actions" style={{ justifyContent: "center", marginTop: 22 }}>
@@ -134,12 +131,10 @@ export function BookingFlow({
   }
 
   async function fetchSlotsFor(selectedServiceId: string, selectedDate: string) {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"}/api/availability?serviceId=${encodeURIComponent(selectedServiceId)}&date=${encodeURIComponent(selectedDate)}`,
-      { cache: "no-store" },
+    return apiGetClient<{ timezone: string; slots: typeof slots }>(
+      `/availability?serviceId=${encodeURIComponent(selectedServiceId)}&date=${encodeURIComponent(selectedDate)}`,
+      { credentials: "omit" },
     );
-    if (!response.ok) throw new Error("Could not retrieve available times. Please try again.");
-    return response.json() as Promise<{ timezone: string; slots: typeof slots }>;
   }
 
   async function loadSlots() {
@@ -179,14 +174,18 @@ export function BookingFlow({
       router.push(`/booking/confirmation?reference=${encodeURIComponent(booking.reference)}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "We could not submit your request. Please try again.");
-      try {
-        const refreshed = await fetchSlotsFor(serviceId, date);
-        setSlots(refreshed.slots);
-        setChosen("");
-      } catch {
-        // Keep current step error message if refresh fails.
+      const isSlotConflict = reason instanceof ApiError && reason.status === 409;
+      if (isSlotConflict) {
+        idempotencyKey.current = null;
+        try {
+          const refreshed = await fetchSlotsFor(serviceId, date);
+          setSlots(refreshed.slots);
+          setChosen("");
+        } catch {
+          // Keep current step error message if refresh fails.
+        }
+        setStep(2);
       }
-      setStep(2);
     } finally {
       setBusy(false);
     }
@@ -233,6 +232,7 @@ export function BookingFlow({
                     setServiceId(event.target.value);
                     setSlots([]);
                     setChosen("");
+                    idempotencyKey.current = null;
                     setError("");
                   }}
                   required
@@ -240,7 +240,7 @@ export function BookingFlow({
                   <option value="">Choose an option</option>
                   {services.map((service) => (
                     <option value={service.id} key={service.id}>
-                      {service.name} · {service.durationMinutes} min
+                      {service.name} · {service.durationMinutes === 120 ? "2 hours" : `${service.durationMinutes} min`}
                     </option>
                   ))}
                 </select>
@@ -279,7 +279,7 @@ export function BookingFlow({
         <div className="booking-step">
           <span className="eyebrow">02 / Appointment</span>
           <h2>Choose a time.</h2>
-          <p>Times shown in {timezone} for {date}.</p>
+          <p>Times shown in {timezone} for {formatDateOnly(date, timezone)}.</p>
           {error && <p role="alert" className="form-error">{error}</p>}
           {slots.length === 0 ? (
             <div className="empty-panel">
@@ -301,7 +301,7 @@ export function BookingFlow({
                   type="button"
                   className={`slot-option ${chosen === slot.startsAt ? "selected" : ""}`}
                   aria-pressed={chosen === slot.startsAt}
-                  onClick={() => setChosen(slot.startsAt)}
+                  onClick={() => { if (chosen !== slot.startsAt) idempotencyKey.current = null; setChosen(slot.startsAt); }}
                 >
                   {slot.localTime}
                 </button>
@@ -325,7 +325,7 @@ export function BookingFlow({
           <span className="eyebrow">03 / Your details</span>
           <h2>Who should we contact?</h2>
           <p className="booking-summary">
-            {selectedService?.name} · {date} at {slots.find((slot) => slot.startsAt === chosen)?.localTime} ({timezone})
+            {selectedService?.name} · {formatDateOnly(date, timezone)} at {slots.find((slot) => slot.startsAt === chosen)?.localTime} ({timezone})
           </p>
           <label>
             Your name
@@ -356,6 +356,7 @@ export function BookingFlow({
             <input
               name="phone"
               type="tel"
+              inputMode="tel"
               autoComplete="tel"
               maxLength={40}
               value={details.phone}
@@ -404,8 +405,8 @@ export function BookingFlow({
           <span className="eyebrow">04 / Review</span>
           <h2>Review your request.</h2>
           <div className="booking-summary">
-            <p><strong>Service:</strong> {selectedService?.name} · {selectedService?.durationMinutes} min</p>
-            <p><strong>Date and time:</strong> {date} at {slots.find((slot) => slot.startsAt === chosen)?.localTime} ({timezone})</p>
+            <p><strong>Service:</strong> {selectedService?.name} · {selectedService?.durationMinutes === 120 ? "2 hours" : `${selectedService?.durationMinutes} min`}</p>
+            <p><strong>Date and time:</strong> {formatDateOnly(date, timezone)} at {slots.find((slot) => slot.startsAt === chosen)?.localTime} ({timezone})</p>
             <p><strong>Name:</strong> {details.name}</p>
             <p><strong>Email:</strong> {details.email}</p>
             {details.phone && <p><strong>Phone:</strong> {details.phone}</p>}

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { DraftNote } from "@/components/content-status-note";
-import { isVisible, publicLinks } from "@/lib/content";
 import { apiGet } from "@/lib/api";
+import { isVisible, publicLinks } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 import { siteContent } from "@sheba/shared";
 import type { PublicService } from "@sheba/shared";
 
@@ -15,19 +15,24 @@ function configuredService(slug: string) {
 }
 
 async function getService(slug: string): Promise<PublicService | null> {
-  return apiGet<PublicService | null>(
-    `/services/${encodeURIComponent(slug)}`,
-  );
+  try {
+    return await apiGet<PublicService | null>(
+      `/services/${encodeURIComponent(slug)}`,
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const configured = configuredService(slug);
   if (!configured || !isVisible(configured.status)) return { title: "Sessions" };
-  return {
-    title: configured.value.name,
+  return buildPageMetadata({
+    title: `${configured.value.name} in Nairobi`,
     description: configured.value.summary,
-  };
+    path: `/services/${configured.value.slug}`,
+  });
 }
 
 export default async function ServiceDetailPage({ params }: Props) {
@@ -35,37 +40,13 @@ export default async function ServiceDetailPage({ params }: Props) {
   const configured = configuredService(slug);
   if (!configured || !isVisible(configured.status)) notFound();
   const links = publicLinks();
-
-  let service: PublicService | null;
-  try {
-    service = await getService(slug);
-  } catch {
-    return (
-      <section className="content-section">
-        <div className="container content-narrow">
-          <div className="empty-panel" role="alert">
-            <h1>Session details are temporarily unavailable.</h1>
-            <p>Please try again later, or contact the practice directly.</p>
-            <div className="hero-actions" style={{ marginTop: 20 }}>
-              <Link className="text-link" href="/services">
-                <ArrowLeft size={15} aria-hidden="true" /> Back to sessions
-              </Link>
-              <Link className="text-link" href="/contact">
-                Contact the practice <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
-  if (!service) notFound();
+  const service = await getService(slug);
+  const usingFallback = !service;
 
   return (
     <>
       <section className="page-hero">
         <div className="container">
-          <DraftNote status={configured.status} />
           <span className="eyebrow">Session</span>
           <h1>{configured.value.name}</h1>
           <p>{configured.value.summary}</p>
@@ -78,7 +59,11 @@ export default async function ServiceDetailPage({ params }: Props) {
             <p>{configured.value.description}</p>
             <div className="service-detail-footer">
               <div className="detail-meta">
-                <strong>{configured.value.durationMinutes} minutes</strong>
+                <strong>
+                  {configured.value.durationMinutes === 120
+                    ? "2 hours"
+                    : `${configured.value.durationMinutes} minutes`}
+                </strong>
                 {configured.value.formats && (
                   <span> · {configured.value.formats.join(" · ")}</span>
                 )}
@@ -86,18 +71,25 @@ export default async function ServiceDetailPage({ params }: Props) {
               <div className="hero-actions">
                 {links.booking && (
                   <Link
-                    className="button button-dark"
+                    className="button button-forest"
                     href={`/booking?service=${encodeURIComponent(configured.value.slug)}`}
                   >
                     Request this session <ArrowUpRight size={15} aria-hidden="true" />
                   </Link>
                 )}
                 <Link className="text-link" href="/contact">
-                  Request a quote <ArrowUpRight size={15} aria-hidden="true" />
+                  Ask a question <ArrowUpRight size={15} aria-hidden="true" />
                 </Link>
               </div>
             </div>
-            <p className="service-fee">{siteContent.serviceFeeNotice.value}</p>
+            <p className="service-fee">
+              {configured.value.feeLabel ?? "Contact us for upcoming group dates & fee details."}
+            </p>
+            {usingFallback && (
+              <p className="form-hint" style={{ marginTop: 14 }}>
+                Live booking slots require the practice API server to be running. You are welcome to reach out by phone or email anytime.
+              </p>
+            )}
           </article>
           <div style={{ marginTop: 28 }}>
             <Link className="text-link" href="/services">
