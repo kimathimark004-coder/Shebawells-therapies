@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { apiGetClient, apiRequest } from "@/lib/api";
+import { siteContent } from "@sheba/shared";
 
 const adminLinks = [
   ["/admin", "Overview"],
@@ -110,7 +111,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
             <h1>Good to see you.</h1>
           </div>
           <div className="admin-toolbar">
-            <span className="article-meta">{admin.email}</span>
+            <div className="admin-profile"><span className="admin-avatar" aria-hidden="true">DM</span><span className="admin-name">{siteContent.identity.practitioner.value}</span></div>
             <button
               type="button"
               className="button button-outline admin-logout"

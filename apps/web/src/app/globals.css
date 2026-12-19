@@ -1053,3 +1053,63 @@ html[data-theme="dark"] .process-num { color: var(--gold-light) !important; }
 .article-source-box p { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
 html[data-theme="dark"] .group-sessions-note,
 html[data-theme="dark"] .article-source-box { background: var(--paper); border-color: var(--line); }
+
+.admin-top .admin-toolbar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-bottom: 0;
+  padding: 5px 5px 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.admin-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+.admin-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: var(--gold-light);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+.admin-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.admin-top .admin-logout {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 16px;
+  margin-left: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.admin-top .admin-logout:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (max-width: 680px) {
+  .admin-top .admin-logout { min-height: 44px; height: 44px; }
+}
