@@ -13,13 +13,6 @@ test("production service allowlist includes all approved services", () => {
   ]);
 });
 
-test("journal exposes only owner-approved articles", () => {
-  assert.deepEqual(visibleServiceSlugs(true), [
-    "individual-therapy",
-    "couples-counselling",
-    "group-sessions",
-  ]);
-  assert.deepEqual(approvedJournalSlugs(), [
-    "understanding-anxiety-and-gentle-ways-to-cope",
-  ]);
+test("no journal article is auto-published from config", () => {
+  assert.deepEqual(approvedJournalSlugs(), []);
 });

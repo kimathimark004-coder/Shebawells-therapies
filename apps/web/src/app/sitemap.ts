@@ -1,17 +1,22 @@
 import type { MetadataRoute } from "next";
-import { approvedJournalSlugs, visibleServiceSlugs } from "@sheba/shared";
+import { visibleServiceSlugs, type PageResult, type PublicJournalPost } from "@sheba/shared";
 import { getSiteUrl } from "@/lib/seo";
+import { apiGet } from "@/lib/api";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const now = new Date();
-  const baseRoutes = ["", "/about", "/services", "/booking", "/contact"];
+  const baseRoutes = ["", "/about", "/services", "/booking", "/contact", "/journal"];
   const serviceRoutes = visibleServiceSlugs(false).map((slug) => `/services/${slug}`);
-  const journalSlugs = approvedJournalSlugs();
-  const journalRoutes = journalSlugs.length > 0
-    ? ["/journal", ...journalSlugs.map((slug) => `/journal/${slug}`)]
-    : [];
-
+  let journalRoutes: string[];
+  try {
+    const result = await apiGet<PageResult<PublicJournalPost>>("/journal?page=1&pageSize=50");
+    journalRoutes = result.items.map((post) => `/journal/${post.slug}`);
+  } catch {
+    journalRoutes = [];
+  }
   return [...baseRoutes, ...serviceRoutes, ...journalRoutes].map((route) => ({
     url: `${siteUrl}${route}`,
     lastModified: now,

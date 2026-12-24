@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminGate } from "@/components/admin-gate";
 
 export const metadata: Metadata = {
-  title: "Practice workspace",
+  title: "Admin",
   robots: { index: false, follow: false },
 };
 

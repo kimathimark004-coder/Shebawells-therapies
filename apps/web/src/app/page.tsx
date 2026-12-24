@@ -1,33 +1,49 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Clock,
+  Globe,
+  Lock,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
 import { SectionHeading } from "@/components/section-heading";
 import { SafeImage } from "@/components/safe-image";
 import { UrgentSupport } from "@/components/urgent-support";
+import { ReviewsSection } from "@/components/reviews-section";
 import { Reveal } from "@/components/reveal";
+import { getPublicReviews } from "@/lib/settings";
 import { isVisible, publicLinks } from "@/lib/content";
-import { siteContent } from "@sheba/shared";
 import { buildPageMetadata } from "@/lib/seo";
+import { siteContent } from "@sheba/shared";
 
 export const metadata = buildPageMetadata({
-  title: "Shebawells Therapies — Counselling & Therapy in Nairobi, Kenya",
+  title: "Shebawells Therapies | Counselling & Therapy in Nairobi",
   description:
-    "Empathetic counselling and therapy in Nairobi with Dorcas Marangu, Counseling Psychologist and Marriage & Family Therapist. Individual and couples therapy, in person or online across Kenya, for anxiety, depression, trauma and grief counselling.",
+    "Empathetic counselling and therapy in Nairobi with Dorcas Marangu, Counseling Psychologist and Marriage & Family Therapist. Individual and couples counselling, trauma, grief, adolescent counselling, and online therapy Kenya.",
   path: "/",
 });
 
-export default function HomePage() {
+export default async function HomePage() {
   const links = publicLinks();
   const approved = siteContent.home.approvedIntroduction.value;
   const verification = siteContent.identity.verification.value;
-  const pricedServices = siteContent.services.filter((item) => item.status === "APPROVED" && item.value.feeLabel);
-  const groupService = siteContent.services.find((item) => item.status === "APPROVED" && !item.value.feeLabel);
+  const pricedServices = siteContent.services.filter(
+    (item) => item.status === "APPROVED" && item.value.feeLabel,
+  );
+  const groupService = siteContent.services.find(
+    (item) => item.status === "APPROVED" && !item.value.feeLabel,
+  );
+
+  const reviews = await getPublicReviews();
 
   return (
     <>
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy hero-stagger">
-            <span className="eyebrow">Nairobi, Kenya · In person &amp; online</span>
+            <span className="eyebrow">In-person sessions in Nairobi · Online across Kenya</span>
             <h1>{approved.heading}</h1>
             <p>
               Warm, confidential counselling and therapy in Nairobi with{" "}
@@ -36,24 +52,36 @@ export default function HomePage() {
               relationships, trauma and grief counselling — in{" "}
               {siteContent.identity.languages.value.join(" and ")}.
             </p>
-            <div className="trust-meta">
-              <span>{siteContent.identity.experienceYears.value} years’ experience</span>
-              <span aria-hidden="true">·</span>
-              <span>{siteContent.identity.languages.value.join(" & ")}</span>
-              <span aria-hidden="true">·</span>
-              <span>Online therapy Kenya &amp; Nairobi</span>
-              <span aria-hidden="true">·</span>
-              <a
-                className="trust-link"
-                href={verification.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ShieldCheck size={14} aria-hidden="true" />
-                {verification.label}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </div>
+            <ul className="trust-badges" aria-label="Practice highlights">
+              <li>
+                <a
+                  className="trust-badge trust-badge-link"
+                  href={verification.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  {verification.label}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+              <li className="trust-badge">
+                <Clock size={14} aria-hidden="true" />
+                {siteContent.identity.experienceYears.value} years’ experience
+              </li>
+              <li className="trust-badge">
+                <Globe size={14} aria-hidden="true" />
+                {siteContent.identity.languages.value.join(" & ")}
+              </li>
+              <li className="trust-badge">
+                <Lock size={14} aria-hidden="true" />
+                Confidential
+              </li>
+              <li className="trust-badge">
+                <MapPin size={14} aria-hidden="true" />
+                In person &amp; online
+              </li>
+            </ul>
             <div className="hero-actions">
               {links.booking ? (
                 <Link className="button button-forest" href="/booking">
@@ -69,7 +97,6 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-
           <div className="hero-portrait-stage">
             <div className="hero-ring-backdrop" aria-hidden="true" />
             <div className="hero-gold-ring" aria-hidden="true" />
@@ -101,9 +128,9 @@ export default function HomePage() {
               <SafeImage
                 className="intro-room-photo"
                 src={siteContent.brandAssets.photography.value}
-                alt="A calm, welcoming therapy space at Shebawells Therapies in Nairobi"
+                alt="A calm, welcoming therapy room at Shebawells Therapies in Nairobi"
                 fallbackLabel="Shebawells Therapies"
-                fallbackMonogram="ST"
+                fallbackMonogram="SW"
                 width={1024}
                 height={1536}
                 sizes="(max-width: 680px) 100vw, 400px"
@@ -120,7 +147,9 @@ export default function HomePage() {
               <p>{siteContent.approach.practitionerWords.value}</p>
               <p>{siteContent.approach.publicDescription.value}</p>
               <p className="intro-detail-line">
-                {siteContent.identity.faithApproach.value} · {siteContent.identity.languages.value.join(" & ")} · {siteContent.identity.location.value}
+                {siteContent.identity.faithApproach.value} ·{" "}
+                {siteContent.identity.languages.value.join(" & ")} ·{" "}
+                {siteContent.identity.location.value}
               </p>
               <Link className="text-link" href="/about">
                 Read more about our approach <ArrowUpRight size={15} aria-hidden="true" />
@@ -147,8 +176,11 @@ export default function HomePage() {
                     : `${service.value.durationMinutes} minutes`;
                 const feeText = service.value.feeLabel ?? "";
                 const amountMatch = feeText.match(/KSH\s*[\d,]+/i);
-                const amountDisplay = amountMatch ? amountMatch[0].replace(/KSH/i, "KSh") : feeText;
-                const perDisplay = feeText.replace(/KSH\s*[\d,]+/i, "").trim() || "per session";
+                const amountDisplay = amountMatch
+                  ? amountMatch[0].replace(/KSH/i, "KSh")
+                  : feeText;
+                const perDisplay =
+                  feeText.replace(/KSH\s*[\d,]+/i, "").trim() || "per session";
                 return (
                   <article
                     className={`price-card ${isFeatured ? "price-card-forest" : "price-card-cream"}`}
@@ -193,6 +225,7 @@ export default function HomePage() {
                   <span className="eyebrow">Community support</span>
                   <h3>{groupService.value.name}</h3>
                   <p>{groupService.value.description}</p>
+                  <p className="group-fee-line">Contact us for dates and fees</p>
                 </div>
                 <div className="group-sessions-actions">
                   <Link className="text-link" href={`/services/${groupService.value.slug}`}>
@@ -208,7 +241,7 @@ export default function HomePage() {
           {links.services && (
             <div className="section-link">
               <Link className="text-link" href="/services">
-                Explore all sessions <ArrowUpRight size={15} aria-hidden="true" />
+                Explore all sessions &amp; FAQ <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -250,6 +283,9 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* Renders ONLY when real, approved reviews exist — completely hidden otherwise. */}
+      <ReviewsSection reviews={reviews} />
+
       <section className="section section-paper">
         <div className="container">
           <Reveal className="care-panel">
@@ -269,7 +305,7 @@ export default function HomePage() {
               <span className="eyebrow">{siteContent.identity.tagline.value}</span>
               <h2>Book a session when you feel ready.</h2>
               <p className="cta-sub">
-                Start with a quiet conversation — in person in Nairobi or online anywhere in Kenya.
+                Start with a quiet conversation — in-person sessions in Nairobi, online sessions available across Kenya.
               </p>
             </div>
             <div className="cta-actions">

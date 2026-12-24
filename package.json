@@ -28,7 +28,11 @@
     "db:migrate": "pnpm --filter @sheba/database migrate",
     "db:seed": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/database seed",
     "db:verify": "pnpm --filter @sheba/shared build && pnpm --filter @sheba/database verify",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "dev:api": "pnpm --filter @sheba/shared build && dotenv -e .env -- pnpm --filter @sheba/api start:dev",
+    "dev:web": "dotenv -e .env -- pnpm --filter @sheba/web dev",
+    "start:api": "dotenv -e .env -- pnpm --filter @sheba/api start",
+    "start:web": "dotenv -e .env -- pnpm --filter @sheba/web start"
   },
   "devDependencies": {
     "concurrently": "9.1.2",

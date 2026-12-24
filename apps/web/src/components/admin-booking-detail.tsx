@@ -17,7 +17,13 @@ type Detail = {
   timezone: string;
   status: string;
   service: { name: string; durationMinutes: number };
-  history: Array<{ action: string; metadata: { from?: string; to?: string } | null; createdAt: string; actor: { email: string } }>;
+  review?: { id: string; status: string; rating: number; createdAt: string } | null;
+  history: Array<{
+    action: string;
+    metadata: { from?: string; to?: string } | null;
+    createdAt: string;
+    actor: { email: string };
+  }>;
 };
 
 export function AdminBookingDetail({ id }: { id: string }) {
@@ -27,6 +33,8 @@ export function AdminBookingDetail({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [invite, setInvite] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -77,6 +85,36 @@ export function AdminBookingDetail({ id }: { id: string }) {
     }
   }
 
+  async function createReviewLink() {
+    if (busy) return;
+    setMessage("");
+    setError("");
+    setCopied(false);
+    setBusy(true);
+    try {
+      const result = await apiRequest<{ url: string; expiresAt: string }>(
+        `/admin/bookings/${id}/review-invite`,
+        "POST",
+      );
+      setInvite(result);
+      setMessage("One-time review link created. Copy and share it directly with the client.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create review link.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyInvite() {
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite.url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <section className="admin-panel">
       <Link className="text-link" href="/admin/bookings">← Back to appointments</Link>
@@ -96,13 +134,24 @@ export function AdminBookingDetail({ id }: { id: string }) {
           <div className="process-grid">
             <div>
               <span className="eyebrow">Appointment</span>
-              <p>{formatDateTime(booking.startAt, booking.timezone)}<br />{booking.service.name} · {booking.service.durationMinutes} minutes</p>
+              <p>
+                {formatDateTime(booking.startAt, booking.timezone)}
+                <br />
+                {booking.service.name} · {booking.service.durationMinutes} minutes
+              </p>
             </div>
             <div>
               <span className="eyebrow">Contact</span>
               <p>
                 <a href={`mailto:${booking.clientEmail}`}>{booking.clientEmail}</a>
-                {booking.clientPhone && <><br /><a href={`tel:${booking.clientPhone.replace(/\s/g, "")}`}>{booking.clientPhone}</a></>}
+                {booking.clientPhone && (
+                  <>
+                    <br />
+                    <a href={`tel:${booking.clientPhone.replace(/\s/g, "")}`}>
+                      {booking.clientPhone}
+                    </a>
+                  </>
+                )}
               </p>
             </div>
             <div>
@@ -110,57 +159,148 @@ export function AdminBookingDetail({ id }: { id: string }) {
               <p>{booking.logisticalNote || "No practical note provided."}</p>
             </div>
           </div>
+
           {(booking.status === "PENDING" || booking.status === "CONFIRMED") && (
             <div className="admin-toolbar">
               {booking.status === "PENDING" && (
-                <button type="button" className="button button-dark" disabled={busy} onClick={() => void transition("CONFIRMED")}>
+                <button
+                  type="button"
+                  className="button button-dark"
+                  disabled={busy}
+                  onClick={() => void transition("CONFIRMED")}
+                >
                   {busy ? "Updating…" : "Confirm request"}
                 </button>
               )}
               {booking.status === "CONFIRMED" && (
-                <button type="button" className="button button-dark" disabled={busy} onClick={() => void transition("COMPLETED")}>
+                <button
+                  type="button"
+                  className="button button-dark"
+                  disabled={busy}
+                  onClick={() => void transition("COMPLETED")}
+                >
                   {busy ? "Updating…" : "Mark completed"}
                 </button>
               )}
               {confirmCancel ? (
                 <>
-                  <button type="button" className="button button-dark" disabled={busy} onClick={() => void transition("CANCELLED")}>
+                  <button
+                    type="button"
+                    className="button button-dark"
+                    disabled={busy}
+                    onClick={() => void transition("CANCELLED")}
+                  >
                     {busy ? "Cancelling…" : "Yes, cancel appointment"}
                   </button>
-                  <button type="button" className="button button-outline" disabled={busy} onClick={() => setConfirmCancel(false)}>
+                  <button
+                    type="button"
+                    className="button button-outline"
+                    disabled={busy}
+                    onClick={() => setConfirmCancel(false)}
+                  >
                     Keep appointment
                   </button>
                 </>
               ) : (
-                <button type="button" className="button button-outline" disabled={busy} onClick={() => setConfirmCancel(true)}>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  disabled={busy}
+                  onClick={() => setConfirmCancel(true)}
+                >
                   {booking.status === "PENDING" ? "Cancel request" : "Cancel appointment"}
                 </button>
               )}
             </div>
           )}
+
+          {booking.status === "COMPLETED" && (
+            <div className="admin-invite-box">
+              <h3>Client reflection link</h3>
+              {booking.review ? (
+                <p className="muted">
+                  A {booking.review.rating}/5 reflection has been submitted for this session (status:{" "}
+                  <strong>{booking.review.status.toLowerCase()}</strong>).{" "}
+                  <Link className="text-link" href="/admin/reviews">
+                    Manage in Reviews →
+                  </Link>
+                </p>
+              ) : (
+                <>
+                  <p className="muted">
+                    Generate a private one-time link valid for 30 days. Nothing is sent
+                    automatically — copy and share it directly with the client. Any submitted
+                    reflection waits in your Reviews queue until you approve it.
+                  </p>
+                  <div className="admin-toolbar">
+                    <button
+                      type="button"
+                      className="button button-forest"
+                      disabled={busy}
+                      onClick={() => void createReviewLink()}
+                    >
+                      {invite ? "Regenerate one-time review link" : "Create one-time review link"}
+                    </button>
+                  </div>
+                  {invite && (
+                    <div className="admin-invite-result">
+                      <input type="text" readOnly value={invite.url} aria-label="One-time review link" />
+                      <button type="button" className="button button-outline" onClick={() => void copyInvite()}>
+                        {copied ? "Copied" : "Copy link"}
+                      </button>
+                      <span className="form-hint">
+                        Expires {formatDateTime(invite.expiresAt, booking.timezone)}. Creating a new
+                        link replaces any previous unused link.
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           <h3>Private administrator notes</h3>
           <form className="form-stack" onSubmit={saveNotes}>
             <label>
               Visible to administrators only
-              <textarea rows={4} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+              <textarea
+                rows={4}
+                maxLength={1000}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+              />
             </label>
-            <button type="submit" className="button button-outline" disabled={busy} style={{ alignSelf: "start" }}>
+            <button
+              type="submit"
+              className="button button-outline"
+              disabled={busy}
+              style={{ alignSelf: "start" }}
+            >
               {busy ? "Saving…" : "Save private notes"}
             </button>
           </form>
+
           <h3>Status history</h3>
           {booking.history.length ? (
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>When</th><th>Changed by</th><th>Event</th></tr>
+                  <tr>
+                    <th>When</th>
+                    <th>Changed by</th>
+                    <th>Event</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {booking.history.map((item, index) => (
                     <tr key={`${item.createdAt}-${index}`}>
                       <td>{formatDateTime(item.createdAt, booking.timezone)}</td>
                       <td>{item.actor.email}</td>
-                      <td>{item.metadata?.from && item.metadata?.to ? `${item.metadata.from.toLowerCase()} → ${item.metadata.to.toLowerCase()}` : item.action}</td>
+                      <td>
+                        {item.metadata?.from && item.metadata?.to
+                          ? `${item.metadata.from.toLowerCase()} → ${item.metadata.to.toLowerCase()}`
+                          : item.action}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

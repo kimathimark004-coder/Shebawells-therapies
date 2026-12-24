@@ -23,7 +23,25 @@ pnpm db:verify
 pnpm dev
 ```
 
-Open `http://localhost:3000`; the API listens on port 4000. The database seed creates only configured services and practice hours. It creates an administrator only when both private admin environment values are provided. No default administrator credentials are included.
+Open `http://localhost:3000`; the API listens on port 4000 (`pnpm dev` runs both together in one command).
+
+### Health check & troubleshooting
+
+- API health check: `http://127.0.0.1:4000/api/health` (returns `{ "status": "ok", "database": "ok" }` when both API and PostgreSQL are healthy).
+- Bookable services check: `http://127.0.0.1:4000/api/services`.
+- If `pnpm dev` exits because port 3000 is already occupied by an old Next.js process (which also stops the API via `concurrently -k`), clear stray Node processes and start again:
+
+```powershell
+Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force
+pnpm dev
+```
+
+- On Windows, keep `API_URL_INTERNAL=http://127.0.0.1:4000` in `.env` so server-side requests use IPv4 directly instead of IPv6 `::1`.
+- For local booking tests with temporary weekday hours (never use in production):
+
+```powershell
+$env:SEED_DEV_TEST_AVAILABILITY="true"; pnpm db:seed
+``` The database seed creates only configured services and practice hours. It creates an administrator only when both private admin environment values are provided. No default administrator credentials are included.
 
 To preview draft public copy locally, use `CONTENT_PREVIEW_DRAFTS=true` with `DEPLOYMENT_ENV=staging`. Never enable this for production. The production web build must use `DEPLOYMENT_ENV=production`.
 

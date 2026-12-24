@@ -1,5 +1,4 @@
 import {
-  approvedJournalSlugs,
   isContentVisible,
   siteContent,
   visibleServiceSlugs,
@@ -22,7 +21,8 @@ export function visibleServicesExist() {
 }
 
 export function publishedArticlesExist() {
-  return approvedJournalSlugs().length > 0;
+  // Always keep /journal reachable; it shows a friendly empty state when 0 posts are published.
+  return true;
 }
 
 export function publicLinks() {
@@ -34,7 +34,8 @@ export function publicLinks() {
         isVisible(siteContent.legal.privacy.status)),
     journal: publishedArticlesExist(),
     contactForm: isVisible(siteContent.contact.enquiryForm.status),
-    privacy: isVisible(siteContent.legal.privacy.status),
-    terms: isVisible(siteContent.legal.terms.status),
+    // Always keep legal routes reachable; pages clearly show finalisation status until approved.
+    privacy: true,
+    terms: true,
   };
 }

@@ -8,14 +8,16 @@ let operation = "database setup";
 async function main() {
   operation = "practice settings";
   const defaults = {
-    // Private operational defaults: 24 hours' notice and a 60-day window; neither is public policy.
     minimumNoticeHours: String(siteContent.booking.minimumNoticeHours.value),
     bookingWindowDays: String(siteContent.booking.bookingWindowDays.value),
+    paymentConfirmed: "false",
+    cancellationConfirmed: "false",
+    responseTimeConfirmed: "false",
   };
   for (const [key, value] of Object.entries(defaults)) {
     await prisma.appSetting.upsert({
       where: { key },
-      update: { value },
+      update: {},
       create: { key, value },
     });
   }
@@ -23,6 +25,7 @@ async function main() {
   for (const [sortOrder, item] of siteContent.services.entries()) {
     operation = "practice service";
     const service = item.value;
+    const isBookable = service.bookableOnline;
     await prisma.service.upsert({
       where: { slug: service.slug },
       update: {
@@ -32,8 +35,8 @@ async function main() {
         durationMinutes: service.durationMinutes,
         bufferMinutes: siteContent.booking.bufferMinutes.value,
         sortOrder,
-        isPublic: true,
-        isActive: true,
+        isPublic: isBookable,
+        isActive: isBookable,
       },
       create: {
         name: service.name,
@@ -43,39 +46,35 @@ async function main() {
         durationMinutes: service.durationMinutes,
         bufferMinutes: siteContent.booking.bufferMinutes.value,
         sortOrder,
-        isPublic: true,
-        isActive: true,
+        isPublic: isBookable,
+        isActive: isBookable,
       },
     });
   }
 
-  await prisma.availabilityRule.deleteMany({
-    where: { id: { startsWith: "demo-weekday-" } },
-  });
-
-  for (const hours of siteContent.booking.weeklyHours.value) {
-    operation = "weekly availability";
-    const id = `practice-weekday-${hours.weekday}`;
-    await prisma.availabilityRule.upsert({
-      where: { id },
-      update: { startTime: hours.start, endTime: hours.end, active: true },
-      create: {
-        id,
-        weekday: hours.weekday,
-        startTime: hours.start,
-        endTime: hours.end,
-        active: true,
-      },
+  // Never invent or seed real therapist hours in production.
+  // Explicitly opt in ONLY in development with SEED_DEV_TEST_AVAILABILITY=true.
+  if (process.env.NODE_ENV !== "production" && process.env.SEED_DEV_TEST_AVAILABILITY === "true") {
+    operation = "development TEST availability";
+    const testWeekdays = [1, 2, 3, 4, 5]; // Mon–Fri 09:00–17:00 TEST ONLY
+    for (const weekday of testWeekdays) {
+      const id = `dev-test-weekday-${weekday}`;
+      await prisma.availabilityRule.upsert({
+        where: { id },
+        update: { startTime: "09:00", endTime: "17:00", active: true },
+        create: { id, weekday, startTime: "09:00", endTime: "17:00", active: true },
+      });
+    }
+    console.info("Development TEST availability rules seeded (Mon–Fri 09:00–17:00 Africa/Nairobi).");
+  } else {
+    // Clean up any legacy demo/guessed rules if they exist without touching therapist-created rules.
+    await prisma.availabilityRule.deleteMany({
+      where: { id: { startsWith: "demo-weekday-" } },
     });
   }
-  await prisma.availabilityRule.updateMany({
-    where: { id: "practice-weekday-0" },
-    data: { active: false },
-  });
-
 
   for (const entry of siteContent.journal.articles) {
-    if (entry.status !== "APPROVED") continue;
+    if (entry.status !== "APPROVED" && entry.status !== "DRAFT") continue;
     operation = "journal setup";
     const article = entry.value;
     await prisma.journalPost.upsert({
@@ -85,15 +84,21 @@ async function main() {
         title: article.title,
         slug: article.slug,
         excerpt: article.excerpt,
-        body: { blocks: article.body.blocks.map((block) => ({ type: block.type, text: block.text })) },
-        status: "PUBLISHED",
+        body: {
+          blocks: article.body.blocks.map((block) => ({
+            type: block.type,
+            text: block.text,
+          })),
+        },
+        status: "DRAFT",
         authorDisplayName: article.authorDisplayName,
-        publishedAt: new Date(article.publishedAt),
+        publishedAt: null,
         seoTitle: article.title,
         seoDescription: article.excerpt,
       },
     });
   }
+
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (email && password) {
@@ -122,7 +127,9 @@ main()
       typeof error.code === "string"
         ? ` (${error.code})`
         : "";
-    console.error(`Database setup failed during ${operation}${code}. Check the configured database and private setup values.`);
+    console.error(
+      `Database setup failed during ${operation}${code}. Check the configured database and private setup values.`,
+    );
     process.exitCode = 1;
   })
   .finally(async () => {

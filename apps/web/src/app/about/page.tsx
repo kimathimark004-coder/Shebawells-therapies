@@ -8,9 +8,9 @@ import { buildPageMetadata } from "@/lib/seo";
 import { siteContent } from "@sheba/shared";
 
 export const metadata = buildPageMetadata({
-  title: "About Dorcas Marangu — Marriage & Family Therapist in Nairobi",
+  title: "About",
   description:
-    "Meet Dorcas Marangu, Counseling Psychologist and Marriage & Family Therapist with 9 years of experience offering counselling and therapy in Nairobi and online across Kenya.",
+    "Meet Dorcas Marangu at Shebawells Therapies — Counseling Psychologist and Marriage & Family Therapist with 9 years of experience in Nairobi and online across Kenya.",
   path: "/about",
 });
 
@@ -18,7 +18,9 @@ export default function AboutPage() {
   const approach = siteContent.approach;
   const links = publicLinks();
   const verification = siteContent.identity.verification.value;
-  const approvedServices = siteContent.services.filter((s) => s.status === "APPROVED" && s.value.feeLabel);
+  const approvedServices = siteContent.services.filter(
+    (s) => s.status === "APPROVED" && s.value.feeLabel,
+  );
 
   return (
     <>
@@ -27,33 +29,47 @@ export default function AboutPage() {
           <span className="eyebrow">The practice</span>
           <h1>Meet {siteContent.identity.practitioner.value}.</h1>
           <p>
-            {siteContent.identity.title.value} · {siteContent.identity.experienceYears.value} years’ experience in{" "}
-            {siteContent.identity.location.value}.
+            {siteContent.identity.title.value} · {siteContent.identity.experienceYears.value} years’
+            experience in {siteContent.identity.location.value}.
           </p>
         </div>
       </section>
+
       <section className="content-section">
         <div className="container about-grid">
           <div className="about-portrait-wrap">
-            <div className="about-portrait-frame">
-              <div className="about-gold-ring" aria-hidden="true" />
-              <SafeImage
-                className="about-portrait"
-                src={siteContent.brandAssets.portrait.value}
-                alt="Portrait of Dorcas Marangu, Counseling Psychologist and Marriage & Family Therapist"
-                fallbackLabel="Dorcas Marangu"
-                fallbackMonogram="DM"
-                width={1200}
-                height={989}
-                sizes="(max-width: 680px) 100vw, 380px"
-                priority
-              />
+            <div className="about-circle-stage">
+              <div className="about-circle-ring" aria-hidden="true" />
+              <div className="about-circle-frame">
+                <SafeImage
+                  className="about-circle-img"
+                  src={siteContent.brandAssets.portrait.value}
+                  alt="Portrait of Dorcas Marangu, Counseling Psychologist and Marriage & Family Therapist at Shebawells Therapies"
+                  fallbackLabel="Dorcas Marangu"
+                  fallbackMonogram="DM"
+                  width={1200}
+                  height={989}
+                  sizes="(max-width: 680px) 78vw, 340px"
+                  priority
+                />
+              </div>
             </div>
             <div className="about-quick-facts">
-              <p><strong>Languages:</strong> {siteContent.identity.languages.value.join(", ")}</p>
-              <p><strong>Formats:</strong> {siteContent.identity.sessionFormats.value.join(" & ")}</p>
-              <p><strong>Sessions:</strong> {approvedServices.map((s) => `${s.value.name} (${s.value.feeLabel})`).join(" · ")}</p>
-              <p><strong>Faith option:</strong> {siteContent.identity.faithApproach.value}</p>
+              <p>
+                <strong>Languages:</strong> {siteContent.identity.languages.value.join(", ")}
+              </p>
+              <p>
+                <strong>Formats:</strong> {siteContent.identity.sessionFormats.value.join(" & ")}
+              </p>
+              <p>
+                <strong>Sessions:</strong>{" "}
+                {approvedServices
+                  .map((s) => `${s.value.name} (${s.value.feeLabel?.replace(/KSH/i, "KSh")})`)
+                  .join(" · ")}
+              </p>
+              <p>
+                <strong>Faith option:</strong> {siteContent.identity.faithApproach.value}
+              </p>
               <a
                 className="trust-link"
                 href={verification.url}
@@ -66,6 +82,7 @@ export default function AboutPage() {
               </a>
             </div>
           </div>
+
           <Reveal className="about-text">
             <h2>Background &amp; experience.</h2>
             <p>{approach.practitionerWords.value}</p>
@@ -80,7 +97,8 @@ export default function AboutPage() {
                 .map((format) => format.toLowerCase())
                 .join(" and ")}{" "}
               in {siteContent.identity.location.value} and across Kenya, in{" "}
-              {siteContent.identity.languages.value.join(" or ")}. {siteContent.identity.faithApproach.value}.
+              {siteContent.identity.languages.value.join(" or ")}.{" "}
+              {siteContent.identity.faithApproach.value}.
             </p>
             <div className="hero-actions" style={{ marginTop: 28 }}>
               <Link className="button button-forest" href="/contact">
@@ -95,6 +113,7 @@ export default function AboutPage() {
           </Reveal>
         </div>
       </section>
+
       <section className="section section-paper">
         <div className="container">
           <Reveal>

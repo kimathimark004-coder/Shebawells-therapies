@@ -10,15 +10,25 @@ type VisibleLinks = {
   terms: boolean;
 };
 
+type BuilderCredit = {
+  name: string | null;
+  tagline: string | null;
+  url: string | null;
+};
+
 export function Footer({
   displayName,
   links,
+  builder,
 }: {
   displayName: string;
   links: VisibleLinks;
+  builder?: BuilderCredit;
 }) {
   const { phones, email, youtube } = siteContent.contact.publicDetails.value;
   const hasInfoLinks = links.privacy || links.terms;
+  const showBuilder = Boolean(builder?.name?.trim());
+
   return (
     <footer className="site-footer">
       <div className={`container footer-main ${hasInfoLinks ? "" : "footer-main-compact"}`}>
@@ -35,12 +45,12 @@ export function Footer({
             </span>
             <span>{displayName}</span>
           </Link>
-          <p className="footer-note">{siteContent.identity.location.value}</p>
+          <p className="footer-note">{siteContent.identity.delivery.value}.</p>
         </div>
         <div>
           <p className="footer-label">Explore</p>
           <Link href="/about">Our approach</Link>
-          {links.services && <Link href="/services">Sessions</Link>}
+          {links.services && <Link href="/services">Sessions &amp; fees</Link>}
           {links.journal && <Link href="/journal">Journal</Link>}
         </div>
         <div>
@@ -50,7 +60,7 @@ export function Footer({
           <a href={`mailto:${email}`}>{email}</a>
           {phones.map((phone) => (
             <a key={phone} href={`tel:${phone.replace(/\s/g, "")}`}>
-              {phone}
+              Call us
             </a>
           ))}
           <a href={youtube} target="_blank" rel="noopener noreferrer">
@@ -66,10 +76,32 @@ export function Footer({
         )}
       </div>
       <div className="container footer-bottom">
+        <div className="footer-bottom-left">
+          <span>
+            © {new Date().getFullYear()} {displayName}
+          </span>
+          {showBuilder && builder && (
+            <span className="footer-credit">
+              Website designed &amp; built by{" "}
+              {builder.url ? (
+                <a
+                  href={builder.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {builder.name}
+                </a>
+              ) : (
+                <strong>{builder.name}</strong>
+              )}
+              {builder.tagline ? ` · ${builder.tagline}` : ""}
+            </span>
+          )}
+        </div>
         <span>
-          © {new Date().getFullYear()} {displayName}
+          In immediate danger? Call <a href="tel:999">999</a> or <a href="tel:112">112</a> ·{" "}
+          {siteContent.identity.location.value}
         </span>
-        <span>In immediate danger? Call <a href="tel:999">999</a> or <a href="tel:112">112</a> · {siteContent.identity.location.value}</span>
       </div>
     </footer>
   );

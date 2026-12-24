@@ -12,6 +12,7 @@ const adminLinks = [
   ["/admin/availability", "Availability"],
   ["/admin/services", "Services"],
   ["/admin/journal", "Journal"],
+  ["/admin/reviews", "Reviews"],
   ["/admin/settings", "Settings"],
 ] as const;
 
@@ -107,7 +108,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
       <div className="container">
         <header className="admin-top">
           <div>
-            <span className="eyebrow">Practice workspace</span>
+            <span className="eyebrow">Shebawells Therapies · Practice workspace</span>
             <h1>Good to see you.</h1>
           </div>
           <div className="admin-toolbar">

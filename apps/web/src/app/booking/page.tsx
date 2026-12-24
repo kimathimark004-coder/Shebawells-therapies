@@ -1,68 +1,79 @@
 import { notFound } from "next/navigation";
 import { BookingFlow } from "@/components/forms";
-import { apiGet } from "@/lib/api";
-import type { PublicService } from "@sheba/shared";
-import { siteContent, visibleServiceSlugs } from "@sheba/shared";
-import { canPreviewDrafts, isVisible, publicLinks } from "@/lib/content";
-import { buildPageMetadata } from "@/lib/seo";
 import { UrgentSupport } from "@/components/urgent-support";
+import { SiteMessage } from "@/components/site-message";
+import { apiGet, logApiError } from "@/lib/api";
+import { getPublicSettings } from "@/lib/settings";
+import { bookableServiceSlugs, siteContent, DELIVERY_COPY, type PublicService } from "@sheba/shared";
+import { canPreviewDrafts, publicLinks } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Request a Therapy Session",
+  title: "Request a Session",
   description:
-    "Request a confidential individual (60 minutes, KSH 3,000) or couples (2 hours, KSH 6,000) therapy session in Nairobi or online.",
+    "Request a confidential individual or couples therapy session with Shebawells Therapies. In-person sessions in Nairobi, online sessions available across Kenya.",
   path: "/booking",
 });
 
-export default async function BookingPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
+export default async function BookingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ service?: string }>;
+}) {
   if (!publicLinks().booking) notFound();
   const params = await searchParams;
+  const settings = await getPublicSettings();
+
   let services: PublicService[] = [];
   let serviceUnavailable = false;
   try {
     const available = await apiGet<PublicService[]>("/services");
-    const visibleSlugs = new Set(visibleServiceSlugs(canPreviewDrafts()));
-    services = available.filter((service) => visibleSlugs.has(service.slug));
-  } catch {
+    const allowedSlugs = new Set(bookableServiceSlugs(canPreviewDrafts()));
+    services = available.filter((service) => allowedSlugs.has(service.slug));
+  } catch (error) {
+    logApiError("[booking] Failed to fetch bookable services", error);
     serviceUnavailable = true;
   }
-  if (!serviceUnavailable && services.length === 0) notFound();
-  const showResponse = isVisible(siteContent.booking.requestResponse.status);
-  const showCancellation = isVisible(siteContent.booking.cancellation.status);
+
   return (
     <>
-      <section className="page-hero">
+      <section className="page-hero page-hero-compact">
         <div className="container">
           <span className="eyebrow">Session request</span>
           <h1>Choose a time that feels manageable.</h1>
           <p>
-            Individual sessions are 60 minutes (KSH 3,000) and couples sessions are 2 hours (KSH 6,000),
-            in person or online in {siteContent.identity.location.value}.
-          </p>
-          <p>
-            Times are shown in {siteContent.booking.timezone.value}. There is no pressure — your request
-            remains pending until we confirm it with you directly.
+            {DELIVERY_COPY}. Times are shown in {siteContent.booking.timezone.value}. Your request
+            stays pending until confirmed directly with you.
           </p>
         </div>
       </section>
-      <BookingFlow
-        services={services}
-        initialSlug={params.service}
-        serviceUnavailable={serviceUnavailable}
-        initialTimezone={siteContent.booking.timezone.value}
-      />
-      <section className="container booking-policy-preview" aria-label="Booking information">
-        {showResponse && (
-          <div className="notice-box">
-            <p style={{ margin: 0 }}>{siteContent.booking.requestResponse.value}</p>
+
+      <section className="content-section booking-section">
+        <div className="container">
+          <BookingFlow
+            services={services}
+            initialSlug={params.service}
+            serviceUnavailable={serviceUnavailable}
+            initialTimezone={siteContent.booking.timezone.value}
+            whatsappNumber={settings.whatsappNumber}
+            bookingLegalReady={settings.bookingLegalReady}
+            privacyApproved={settings.privacyApproved}
+            termsApproved={settings.termsApproved}
+          />
+          <div className="booking-policy-stack">
+            {settings.responseTimeConfirmed && settings.responseTimeText && (
+              <SiteMessage variant="info">
+                <p>{settings.responseTimeText}</p>
+              </SiteMessage>
+            )}
+            {settings.cancellationConfirmed && settings.cancellationPolicy && (
+              <SiteMessage variant="caution">
+                <p>{settings.cancellationPolicy}</p>
+              </SiteMessage>
+            )}
+            <UrgentSupport />
           </div>
-        )}
-        {showCancellation && (
-          <div className="draft-copy">
-            <p>{siteContent.booking.cancellation.value}</p>
-          </div>
-        )}
-        <UrgentSupport />
+        </div>
       </section>
     </>
   );

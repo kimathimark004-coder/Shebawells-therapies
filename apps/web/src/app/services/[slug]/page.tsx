@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { apiGet } from "@/lib/api";
 import { isVisible, publicLinks } from "@/lib/content";
+import { getPublicSettings } from "@/lib/settings";
 import { buildPageMetadata } from "@/lib/seo";
-import { siteContent } from "@sheba/shared";
-import type { PublicService } from "@sheba/shared";
+import { DELIVERY_COPY, siteContent } from "@sheba/shared";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -14,23 +13,13 @@ function configuredService(slug: string) {
   return siteContent.services.find((item) => item.value.slug === slug);
 }
 
-async function getService(slug: string): Promise<PublicService | null> {
-  try {
-    return await apiGet<PublicService | null>(
-      `/services/${encodeURIComponent(slug)}`,
-    );
-  } catch {
-    return null;
-  }
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const configured = configuredService(slug);
-  if (!configured || !isVisible(configured.status)) return { title: "Sessions" };
+  if (!configured || !isVisible(configured.status)) return { title: "Sessions & Fees" };
   return buildPageMetadata({
-    title: `${configured.value.name} in Nairobi`,
-    description: configured.value.summary,
+    title: configured.value.name,
+    description: `${configured.value.summary} ${DELIVERY_COPY}.`,
     path: `/services/${configured.value.slug}`,
   });
 }
@@ -40,12 +29,15 @@ export default async function ServiceDetailPage({ params }: Props) {
   const configured = configuredService(slug);
   if (!configured || !isVisible(configured.status)) notFound();
   const links = publicLinks();
-  const service = await getService(slug);
-  const usingFallback = !service;
+  const settings = await getPublicSettings();
+  const isGroup = configured.value.slug === "group-sessions";
+  const durationDisplay = isGroup
+    ? settings.groupDuration?.trim() || "Duration to be confirmed"
+    : configured.value.durationLabel;
 
   return (
     <>
-      <section className="page-hero">
+      <section className="page-hero page-hero-compact">
         <div className="container">
           <span className="eyebrow">Session</span>
           <h1>{configured.value.name}</h1>
@@ -57,19 +49,23 @@ export default async function ServiceDetailPage({ params }: Props) {
           <article className="service-detail">
             <h2>About this session</h2>
             <p>{configured.value.description}</p>
-            <div className="service-detail-footer">
-              <div className="detail-meta">
-                <strong>
-                  {configured.value.durationMinutes === 120
-                    ? "2 hours"
-                    : `${configured.value.durationMinutes} minutes`}
-                </strong>
-                {configured.value.formats && (
-                  <span> · {configured.value.formats.join(" · ")}</span>
-                )}
+            <dl className="service-rows service-rows-detail">
+              <div className="service-row">
+                <dt>Duration</dt>
+                <dd>{durationDisplay}</dd>
               </div>
+              <div className="service-row">
+                <dt>Delivery</dt>
+                <dd>{DELIVERY_COPY}</dd>
+              </div>
+              <div className="service-row service-row-fee">
+                <dt>Fee</dt>
+                <dd>{configured.value.feeLabel ?? "Contact us for dates and fees"}</dd>
+              </div>
+            </dl>
+            <div className="service-detail-footer">
               <div className="hero-actions">
-                {links.booking && (
+                {configured.value.bookableOnline && links.booking && (
                   <Link
                     className="button button-forest"
                     href={`/booking?service=${encodeURIComponent(configured.value.slug)}`}
@@ -77,19 +73,14 @@ export default async function ServiceDetailPage({ params }: Props) {
                     Request this session <ArrowUpRight size={15} aria-hidden="true" />
                   </Link>
                 )}
-                <Link className="text-link" href="/contact">
+                <Link
+                  className={configured.value.bookableOnline ? "text-link" : "button button-forest"}
+                  href={`/contact?service=${encodeURIComponent(configured.value.slug)}`}
+                >
                   Ask a question <ArrowUpRight size={15} aria-hidden="true" />
                 </Link>
               </div>
             </div>
-            <p className="service-fee">
-              {configured.value.feeLabel ?? "Contact us for upcoming group dates & fee details."}
-            </p>
-            {usingFallback && (
-              <p className="form-hint" style={{ marginTop: 14 }}>
-                Live booking slots require the practice API server to be running. You are welcome to reach out by phone or email anytime.
-              </p>
-            )}
           </article>
           <div style={{ marginTop: 28 }}>
             <Link className="text-link" href="/services">

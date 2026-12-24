@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Navigation } from "@/components/navigation";
-import { Footer } from "@/components/footer";
+import { SiteChrome } from "@/components/site-chrome";
 import { publicLinks } from "@/lib/content";
+import { getPublicReviews, getPublicSettings } from "@/lib/settings";
 import { buildPracticeJsonLd, getSiteUrl, isProductionIndexing } from "@/lib/seo";
 import { siteContent } from "@sheba/shared";
 import "./globals.css";
@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 const displayName = siteContent.identity.name.value;
 
-const themeInitScript = `(function(){try{var s=localStorage.getItem("shebawells-theme");var t=s==="dark"||s==="light"?s:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}})();`;
+// Cream/light theme is ALWAYS the default for first-time visitors unless they explicitly toggle dark.
+const themeInitScript = `(function(){try{var s=localStorage.getItem("shebawells-theme");var t=s==="dark"?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}})();`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
@@ -18,11 +19,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: `${displayName} — Therapy & Counselling in Nairobi, Kenya`,
+      default: `${displayName} | Counselling & Therapy in Nairobi`,
       template: `%s | ${displayName}`,
     },
     description:
-      "Calm, confidential individual (60 min) and couples (2 hr) therapy and counselling in Nairobi, Kenya — in person or online, in English or Kiswahili.",
+      "Counselling and therapy in Nairobi, Kenya with Dorcas Marangu. Individual and couples counselling, trauma, grief, adolescent counselling, and online therapy across Kenya.",
+    manifest: "/site.webmanifest",
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     robots: {
       index: allowIndex,
       follow: allowIndex,
@@ -34,14 +45,19 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f7f5ef",
+  themeColor: "#10211a",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const links = publicLinks();
-  const jsonLd = buildPracticeJsonLd();
+  const settings = await getPublicSettings();
+  const reviews = await getPublicReviews();
+  const jsonLd = buildPracticeJsonLd(reviews.count > 0 ? reviews : undefined);
+
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -56,10 +72,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <a className="skip-link" href="#main-content">Skip to content</a>
-        <Navigation displayName={displayName} showServices={links.services} showJournal={links.journal} showBooking={links.booking} />
-        <main id="main-content">{children}</main>
-        <Footer displayName={displayName} links={links} />
+        <SiteChrome
+          displayName={displayName}
+          links={links}
+          whatsappNumber={settings.whatsappNumber}
+          builder={{
+            name: settings.builderName,
+            tagline: settings.builderTagline,
+            url: settings.builderUrl,
+          }}
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

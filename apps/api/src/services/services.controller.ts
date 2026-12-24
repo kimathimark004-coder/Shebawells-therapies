@@ -4,7 +4,7 @@ import { Request } from "express";
 import { PrismaService } from "../prisma/prisma.service";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuditService } from "../audit/audit.service";
-import { visibleServiceSlugs } from "@sheba/shared";
+import { bookableServiceSlugs } from "@sheba/shared";
 
 type AdminRequest = Request & { admin: { id: string } };
 class ServiceDto {
@@ -22,7 +22,7 @@ function publicServiceSlugs() {
     process.env.NODE_ENV !== "production" ||
     (process.env.DEPLOYMENT_ENV === "staging" &&
       process.env.CONTENT_PREVIEW_DRAFTS === "true");
-  return visibleServiceSlugs(preview);
+  return bookableServiceSlugs(preview);
 }
 
 @Controller("services")

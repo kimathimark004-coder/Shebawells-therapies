@@ -86,14 +86,22 @@ export class AdminBookingsController {
 
   @Get("bookings/:id")
   async detail(@Param("id") id: string) {
-    const booking = await this.prisma.booking.findUnique({ where: { id }, include: { service: true } });
+    const booking = await this.prisma.booking.findUnique({
+      where: { id },
+      include: {
+        service: true,
+        review: { select: { id: true, status: true, rating: true, createdAt: true } },
+      },
+    });
     if (!booking) throw new NotFoundException("Booking not found.");
     const history = await this.prisma.auditEvent.findMany({
       where: { targetType: "booking", targetId: id },
       orderBy: { createdAt: "asc" },
       select: { action: true, metadata: true, createdAt: true, actor: { select: { email: true } } },
     });
-    return { ...booking, history };
+    const { reviewTokenHash: _omit, ...safeBooking } = booking;
+    void _omit;
+    return { ...safeBooking, history };
   }
 
   @Patch("bookings/:id/notes")

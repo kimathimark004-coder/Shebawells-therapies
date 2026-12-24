@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { DateTime } from "luxon";
 import { PrismaService } from "../prisma/prisma.service";
 import { generateSlots } from "./availability.logic";
-import { siteContent, visibleServiceSlugs } from "@sheba/shared";
+import { bookableServiceSlugs, siteContent } from "@sheba/shared";
 
 @Injectable()
 export class AvailabilityService {
@@ -49,13 +49,14 @@ export class AvailabilityService {
       process.env.NODE_ENV !== "production" ||
       (process.env.DEPLOYMENT_ENV === "staging" &&
         process.env.CONTENT_PREVIEW_DRAFTS === "true");
-    const slugs = visibleServiceSlugs(preview);
+    const slugs = bookableServiceSlugs(preview);
     if (slugs.length === 0) throw new NotFoundException("Service not found.");
     const service = await this.prisma.service.findFirst({ where: { id: serviceId, isActive: true, isPublic: true, slug: { in: slugs } } });
     if (!service) throw new NotFoundException("Service not found.");
     const { timezone, minimumNoticeHours, bookingHorizonDays } = await this.bookingSettings();
     const day = DateTime.fromISO(date, { zone: timezone });
     if (!day.isValid || day.toISODate() !== date) throw new BadRequestException("Invalid calendar date.");
+    const activeRuleCount = await this.prisma.availabilityRule.count({ where: { active: true } });
     const rules = await this.prisma.availabilityRule.findMany({ where: { weekday: day.weekday % 7, active: true } });
     const exception = await this.prisma.availabilityException.findFirst({ where: { date: new Date(`${date}T00:00:00.000Z`) } });
     const start = day.startOf("day").toUTC().toJSDate();
@@ -76,7 +77,7 @@ export class AvailabilityService {
       bookingHorizonDays,
       existing,
     });
-    return { date, timezone, slots };
+    return { date, timezone, hasConfiguredHours: activeRuleCount > 0, slots };
   }
 
   async validateExactSlot(serviceId: string, startsAt: Date) {

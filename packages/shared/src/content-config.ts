@@ -22,9 +22,19 @@ export interface ConfiguredJournalArticle {
   body: { blocks: JournalBlock[] };
 }
 
+export interface FaqEntry {
+  id: "confidentiality" | "formats" | "fees" | "request" | "who" | "emergency";
+  question: string;
+  answer: string;
+}
+
+export const DELIVERY_COPY =
+  "In-person sessions in Nairobi, online sessions available across Kenya" as const;
+
 export const siteContent = {
   identity: {
     name: { status: "APPROVED", value: "Shebawells Therapies" },
+    alternateName: { status: "APPROVED", value: "Shebawells" },
     legalName: { status: "APPROVED", value: "Shebawells Therapies" },
     practitioner: { status: "APPROVED", value: "Dorcas Marangu" },
     title: {
@@ -53,6 +63,7 @@ export const siteContent = {
       value: "",
     },
     location: { status: "APPROVED", value: "Nairobi, Kenya" },
+    delivery: { status: "APPROVED", value: DELIVERY_COPY },
     sessionLengthMinutes: { status: "APPROVED", value: 60 },
     sessionFormats: { status: "APPROVED", value: ["In person", "Online"] },
   },
@@ -80,7 +91,7 @@ export const siteContent = {
         eyebrow: "Nairobi, Kenya",
         heading: "A calm, confidential space to be heard, understood and supported.",
         description:
-          "Private individual (60 min) and couples (2 hr) therapy in Nairobi, Kenya — in person or online, in English or Kiswahili.",
+          "Private individual (60 min) and couples (2 hr) therapy. In-person sessions in Nairobi, online sessions available across Kenya, in English or Kiswahili.",
       },
     },
   },
@@ -115,8 +126,11 @@ export const siteContent = {
         description:
           "A private, unhurried space shaped around you. Whether you are navigating anxiety and stress, depression, trauma, grief and loss, or life transitions, you do not need to have it all figured out before you arrive. Together we build practical coping tools and steady clarity.",
         durationMinutes: 60,
+        durationLabel: "60 minutes",
+        delivery: DELIVERY_COPY,
         formats: ["In person", "Online"],
         feeLabel: "KSh 3,000 per session",
+        bookableOnline: true,
       },
     },
     {
@@ -129,8 +143,11 @@ export const siteContent = {
         description:
           "A calm, balanced 2-hour space for partners navigating communication challenges, recurring conflict, trust, family pressures, or major life transitions. With more breathing room than an individual hour, both voices can be heard fully as we work toward practical steps together.",
         durationMinutes: 120,
+        durationLabel: "2 hours",
+        delivery: DELIVERY_COPY,
         formats: ["In person", "Online"],
         feeLabel: "KSh 6,000 per 2-hour session",
+        bookableOnline: true,
       },
     },
     {
@@ -142,8 +159,11 @@ export const siteContent = {
         description:
           "Facilitated sessions where people can feel less alone and learn from one another. Contact us to ask about upcoming groups.",
         durationMinutes: 60,
-        formats: null,
+        durationLabel: "Duration to be confirmed",
+        delivery: DELIVERY_COPY,
+        formats: ["In person", "Online"],
         feeLabel: null,
+        bookableOnline: false,
         details: {
           topic: { status: "PENDING", value: null },
           size: { status: "PENDING", value: null },
@@ -152,58 +172,59 @@ export const siteContent = {
         },
       },
     },
-  ] satisfies Array<ContentItem<{
-    name: string;
-    slug: string;
-    summary: string;
-    description: string;
-    durationMinutes: number;
-    formats: string[] | null;
-    feeLabel: string | null;
-    details?: Record<string, ContentItem<string | null>>;
-  }>>,
+  ] satisfies Array<
+    ContentItem<{
+      name: string;
+      slug: string;
+      summary: string;
+      description: string;
+      durationMinutes: number;
+      durationLabel: string;
+      delivery: string;
+      formats: string[] | null;
+      feeLabel: string | null;
+      bookableOnline: boolean;
+      details?: Record<string, ContentItem<string | null>>;
+    }>
+  >,
   serviceFeeNotice: {
     status: "APPROVED",
-    value: "Individual sessions: KSh 3,000 (60 minutes) · Couples sessions: KSh 6,000 (2 hours) — in person or online.",
+    value:
+      "Individual Therapy: KSh 3,000 (60 minutes) · Couples Counselling: KSh 6,000 (2 hours) — Group Sessions: Contact us for dates and fees.",
   },
   whatToExpect: {
     status: "APPROVED",
     value: [
-      "Reach out by phone, email, or a quiet session request — there is no obligation.",
+      "Reach out by phone, WhatsApp, email, or a quiet session request — there is no obligation.",
       "Your first session (60 minutes for individuals, 2 hours for couples) is an unhurried space to share what brings you and what feels manageable.",
       "You set the pace. You can ask questions, share only what you are ready for, or pause at any time.",
     ],
   },
   careNotice: {
     status: "APPROVED",
-    value: "Therapy is confidential and supportive, but it is not a substitute for emergency or medical care.",
+    value:
+      "Therapy is confidential and supportive, but it is not a substitute for emergency or medical care.",
   },
   booking: {
     timezone: { status: "APPROVED", value: "Africa/Nairobi" },
+    // Do NOT invent or auto-seed real hours in production.
+    // Development-only TEST hours are gated explicitly by SEED_DEV_TEST_AVAILABILITY=true in seed.ts.
     weeklyHours: {
-      status: "APPROVED",
-      value: [
-        { weekday: 1, start: "09:00", end: "17:00" },
-        { weekday: 2, start: "09:00", end: "17:00" },
-        { weekday: 3, start: "09:00", end: "17:00" },
-        { weekday: 4, start: "09:00", end: "17:00" },
-        { weekday: 5, start: "09:00", end: "17:00" },
-        { weekday: 6, start: "09:00", end: "17:00" },
-      ],
+      status: "PENDING",
+      value: [] as Array<{ weekday: number; start: string; end: string }>,
     },
     closures: { status: "PENDING", value: [] as string[] },
     bufferMinutes: { status: "DRAFT", value: 15 },
     minimumNoticeHours: { status: "PENDING", value: 24 },
     bookingWindowDays: { status: "PENDING", value: 60 },
+    // Unconfirmed policies remain hidden from the public until therapist confirms via Admin Settings.
     requestResponse: {
-      status: "APPROVED",
-      value:
-        "Thank you for reaching out. We have received your request and usually reply within 1 business day to confirm your session.",
+      status: "PENDING",
+      value: "",
     },
     cancellation: {
-      status: "APPROVED",
-      value:
-        "If you need to cancel or reschedule, please tell us at least 24 hours before your session. We understand that life and health can be unpredictable, so if something unexpected happens, please contact us and we will talk it through.",
+      status: "PENDING",
+      value: "",
     },
   },
   contact: {
@@ -217,8 +238,8 @@ export const siteContent = {
     },
     enquiryForm: { status: "APPROVED", value: true },
     responseTime: {
-      status: "APPROVED",
-      value: "We usually reply within 1 business day.",
+      status: "PENDING",
+      value: "",
     },
   },
   urgentSupport: {
@@ -241,16 +262,16 @@ export const siteContent = {
     ],
   },
   journal: {
-    status: "APPROVED",
+    status: "DRAFT",
     articles: [
       {
-        status: "APPROVED",
+        status: "DRAFT",
         value: {
           slug: "understanding-anxiety-and-gentle-ways-to-cope",
           topic: "Anxiety & stress",
           title: "Understanding anxiety — and gentle ways to steady yourself",
           excerpt:
-            "Everyday worry is part of being human, yet persistent anxiety can quietly take over sleep, relationships, and work. Here is what research shows — and where support can help.",
+            "Everyday worry is part of being human, yet persistent anxiety can quietly affect sleep, relationships, and work. This draft awaits review by Dorcas Marangu before publication.",
           authorDisplayName: "Shebawells Therapies",
           publishedAt: "2026-12-18T09:00:00.000Z",
           sourceName: "World Health Organization — Anxiety Disorders Fact Sheet",
@@ -263,7 +284,7 @@ export const siteContent = {
               },
               {
                 type: "paragraph",
-                text: "According to the World Health Organization (WHO), anxiety disorders are among the most common mental health conditions worldwide — yet only around 1 in 4 people who could benefit from care actually receive it, often because of stigma or not knowing that effective support exists.",
+                text: "The World Health Organization (WHO) notes that anxiety disorders are among the most common mental health conditions globally, and that effective psychological support is available (source: who.int/news-room/fact-sheets/detail/anxiety-disorders).",
               },
               { type: "heading", text: "What anxiety can feel like" },
               {
@@ -273,22 +294,13 @@ export const siteContent = {
               { type: "heading", text: "Small, steady ways to care for yourself" },
               {
                 type: "paragraph",
-                text: "WHO guidance highlights practical stress-management skills as helpful everyday companions alongside professional care. Slow, controlled breathing, gentle mindfulness exercises, and pausing to notice what your body needs can help lower the physical intensity of anxious moments.",
-              },
-              {
-                type: "paragraph",
-                text: "When anxiety keeps returning or starts narrowing what feels possible in daily life, structured psychological support — such as therapy rooted in practical, evidence-based approaches — offers a safe, confidential space to understand your patterns and build steady coping tools at your own pace.",
-              },
-              { type: "heading", text: "You do not have to carry it alone" },
-              {
-                type: "paragraph",
-                text: "Reaching out for counselling does not mean something is broken beyond repair. It simply means you are giving yourself room to breathe, talk openly, and find support that fits your life. If you would like to speak with Dorcas Marangu in Nairobi or online, you are welcome to get in touch whenever you feel ready.",
+                text: "When anxious thoughts build up, slowing your breathing can help calm the body's alarm response. Gentle movement, regular meals and rest, limiting caffeine or alcohol, and talking with someone you trust can all make a difference.",
               },
             ],
           },
         },
-      },
-    ] satisfies Array<ContentItem<ConfiguredJournalArticle>>,
+      } satisfies ContentItem<ConfiguredJournalArticle>,
+    ],
   },
   legal: {
     privacy: {
@@ -307,6 +319,63 @@ export const siteContent = {
     },
     jurisdiction: { status: "APPROVED", value: "Kenya" },
   },
+  payment: {
+    // DUMMY TEST NUMBER — hidden publicly until paymentConfirmed is set to true in Admin Settings.
+    mpesaNumber: "0720 312451",
+    confirmed: false,
+  },
+  location: {
+    city: "Nairobi, Kenya",
+    address: null as string | null,
+    mapUrl: null as string | null,
+  },
+  whatsapp: {
+    number: "0720 312 451",
+  },
+  builder: {
+    // Hidden in footer whenever name is empty.
+    name: "",
+    tagline: "",
+    url: "",
+  },
+  faq: [
+    {
+      id: "confidentiality",
+      question: "Are sessions confidential?",
+      answer:
+        "Yes. Shebawells Therapies offers a calm, confidential space to talk openly. Please avoid sending sensitive health details through website forms — those are discussed privately in session.",
+    },
+    {
+      id: "formats",
+      question: "What session formats and languages are available?",
+      answer:
+        "In-person sessions in Nairobi, online sessions available across Kenya, in English or Kiswahili.",
+    },
+    {
+      id: "fees",
+      question: "How long are sessions and what are the fees?",
+      answer:
+        "Individual Therapy is 60 minutes at KSh 3,000 per session. Couples Counselling is 2 hours at KSh 6,000 per 2-hour session. For Group Sessions, contact us for dates and fees.",
+    },
+    {
+      id: "request",
+      question: "How do I request a session?",
+      answer:
+        "Choose Individual Therapy or Couples Counselling, pick a preferred date and open time on the Request a Session page, or reach out by phone, WhatsApp, or the enquiry form. Your request stays pending until confirmed directly with you.",
+    },
+    {
+      id: "who",
+      question: "Who does Dorcas Marangu work with?",
+      answer:
+        "Dorcas works with teenagers, young adults, traumatized individuals, couples, families, professionals, and religious leaders across relationships, family conflict, adolescent counselling, anxiety & stress, depression, trauma counselling, grief & loss, life transitions, and stress & burnout.",
+    },
+    {
+      id: "emergency",
+      question: "What if I need urgent or emergency help?",
+      answer:
+        "Therapy is not a substitute for emergency or medical care. In immediate danger in Kenya, call 999 or 112, or go to your nearest emergency room. You can also reach Kenya Red Cross on 1199 or Befrienders Kenya on +254 722 178 177.",
+    },
+  ] satisfies FaqEntry[],
   brandAssets: {
     logoMark: { status: "APPROVED", value: "/shebawells-mark.png" },
     portrait: { status: "APPROVED", value: "/images/dorcas-marangu-portrait.webp" },
@@ -315,16 +384,22 @@ export const siteContent = {
   },
 } as const;
 
-export function isContentVisible(
-  status: ContentStatus,
-  allowDraftPreview: boolean,
-) {
+export function isContentVisible(status: ContentStatus, allowDraftPreview: boolean) {
   return status === "APPROVED" || (status === "DRAFT" && allowDraftPreview);
 }
 
 export function visibleServiceSlugs(allowDraftPreview: boolean) {
   return siteContent.services
     .filter((service) => isContentVisible(service.status, allowDraftPreview))
+    .map((service) => service.value.slug);
+}
+
+export function bookableServiceSlugs(allowDraftPreview: boolean) {
+  return siteContent.services
+    .filter(
+      (service) =>
+        service.value.bookableOnline && isContentVisible(service.status, allowDraftPreview),
+    )
     .map((service) => service.value.slug);
 }
 

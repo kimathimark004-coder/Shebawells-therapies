@@ -173,7 +173,7 @@ test("visitor requests an appointment and an admin confirms it without publishin
     await expect(bookingWindow).toHaveValue("30");
     const publicSettings = await request.get("http://localhost:4000/api/public/settings");
     expect(await publicSettings.json()).toMatchObject({
-      displayName: "Shebawells Therapies",
+      displayName: "Shebawells",
       publicEmail: "therapiessheba@gmail.com",
       bookingTimezone: "Africa/Nairobi",
     });
