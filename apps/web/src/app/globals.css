@@ -554,7 +554,7 @@ html[data-theme="dark"] .fee-card { background: var(--paper); border-color: var(
   --line: #e2d9c8;
   --surface: #efe8d9;
   --control-border: #8d8062;
-  --focus-ring: #c19645;
+  --focus-ring: var(--gold-deep);
   --serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --sans: "Source Sans 3", "Avenir Next", Avenir, "Segoe UI", sans-serif;
 }

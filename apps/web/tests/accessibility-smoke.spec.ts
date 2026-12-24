@@ -56,22 +56,27 @@ test("public controls support keyboard focus, readable contrast and labelled for
   expect(Number.parseFloat(focusStyles.width)).toBeGreaterThanOrEqual(3);
   expect(contrastRatio(focusStyles.text, focusStyles.background)).toBeGreaterThanOrEqual(4.5);
 
-  const imageIntegrity = await page.locator("img").evaluateAll((images) =>
-    images.map((image) => {
-      const img = image as HTMLImageElement;
+  for (const image of await page.locator("img, .safe-image-fallback").all()) {
+    await image.scrollIntoViewIfNeeded();
+    const { src, naturalWidth, objectFit, ratioDiff } = await image.evaluate(async (element) => {
+      if (!(element instanceof HTMLImageElement)) {
+        throw new Error(`Home page image replaced by fallback: ${element.getAttribute("aria-label")}`);
+      }
+      const img = element;
+      await img.decode();
       const rect = img.getBoundingClientRect();
-      const naturalRatio = img.naturalWidth / img.naturalHeight;
-      const renderedRatio = rect.width / rect.height;
       return {
-        src: img.getAttribute("src"),
+        src: img.currentSrc,
         naturalWidth: img.naturalWidth,
-        ratioDiff: Math.abs(naturalRatio - renderedRatio),
+        objectFit: getComputedStyle(img).objectFit,
+        ratioDiff: Math.abs(img.naturalWidth / img.naturalHeight - rect.width / rect.height),
       };
-    }),
-  );
-  for (const img of imageIntegrity) {
-    expect(img.naturalWidth, `${img.src} failed to load`).toBeGreaterThan(0);
-    expect(img.ratioDiff, `${img.src} aspect ratio stretched`).toBeLessThan(0.08);
+    });
+    expect(naturalWidth, `${src} failed to load`).toBeGreaterThan(0);
+    // The element's box can differ from the image ratio when CSS preserves the content ratio.
+    if (objectFit === "fill") {
+      expect(ratioDiff, `${src} aspect ratio stretched`).toBeLessThan(0.08);
+    }
   }
 
   for (const theme of ["light", "dark"]) {

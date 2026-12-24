@@ -27,8 +27,9 @@ test("visitor requests an appointment and an admin confirms it without publishin
   expect(missingContactConsent.status()).toBe(400);
 
   await page.goto("/contact");
-  await expect(page.getByRole("checkbox")).toHaveAttribute("required", "");
-  await expect(page.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
+  const contactForm = page.locator("form").filter({ has: page.getByRole("checkbox", { name: /privacy notice/i }) });
+  await expect(contactForm.getByRole("checkbox")).toHaveAttribute("required", "");
+  await expect(contactForm.getByRole("link", { name: "privacy notice", exact: true })).toHaveAttribute("href", "/privacy");
 
   const loginRes = await request.post(`${API_URL}/api/auth/login`, {
     headers: validationHeaders,
@@ -168,7 +169,7 @@ test("visitor requests an appointment and an admin confirms it without publishin
     await page.getByRole("button", { name: "Agenda", exact: true }).click();
     await expect(page.locator("section.agenda-day").first()).toBeVisible();
     await page.getByRole("button", { name: "Table", exact: true }).click();
-    const clientRow = page.getByRole("row").filter({ hasText: email });
+    const clientRow = page.getByRole("row").filter({ hasText: bookingResult.reference });
     const clientLink = clientRow.getByRole("link", { name: "Consent Test Visitor" });
     await expect(clientLink).toBeVisible();
     await clientLink.click();
@@ -200,9 +201,10 @@ test("visitor requests an appointment and an admin confirms it without publishin
 
     await page.goto("/admin/journal");
     const articleRow = page.getByRole("row").filter({ hasText: articleTitle });
-    page.once("dialog", (dialog) => dialog.accept());
-    await articleRow.getByRole("button", { name: "Delete" }).click();
+    await articleRow.getByRole("button", { name: "Delete", exact: true }).click();
+    await articleRow.getByRole("button", { name: "Yes, delete", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Article deleted." })).toBeVisible();
+    await expect(articleRow).toHaveCount(0);
 
     await page.goto("/admin/settings");
     const minimumNotice = page.getByLabel("Minimum notice (hours)");
@@ -226,7 +228,7 @@ test("visitor requests an appointment and an admin confirms it without publishin
     const publicSettings = await request.get(`${API_URL}/api/public/settings`);
     expect(await publicSettings.json()).toMatchObject({
       displayName: "Shebawells Therapies",
-      publicEmail: "shebawellstherapies@gmail.com",
+      publicEmail: "therapiessheba@gmail.com",
       bookingTimezone: "Africa/Nairobi",
     });
   } finally {
