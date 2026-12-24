@@ -20,16 +20,19 @@ function contrastRatio(foreground: string, background: string) {
 test("public controls support keyboard focus, readable contrast and labelled forms", async ({ page }) => {
   test.skip(process.env.DEPLOYMENT_ENV !== "staging");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/services");
 
-  const reducedMotion = await page.locator(".service-card").first().evaluate((element) => {
+  const serviceCard = page.locator(".service-card").first();
+  await expect(serviceCard).toBeVisible();
+  const reducedMotion = await serviceCard.evaluate((element) => {
     const style = getComputedStyle(element);
     return { animationName: style.animationName, duration: style.animationDuration };
   });
   expect(reducedMotion.animationName).toBe("none");
   expect(Number.parseFloat(reducedMotion.duration)).toBeLessThanOrEqual(0.001);
+
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const standardMotion = await page.locator(".service-card").first().evaluate((element) => {
+  const standardMotion = await serviceCard.evaluate((element) => {
     const style = getComputedStyle(element);
     return { animationName: style.animationName, duration: style.animationDuration };
   });
@@ -37,6 +40,7 @@ test("public controls support keyboard focus, readable contrast and labelled for
   expect(Number.parseFloat(standardMotion.duration)).toBeGreaterThan(0.15);
   await page.emulateMedia({ reducedMotion: "reduce" });
 
+  await page.goto("/");
   await page.keyboard.press("Tab");
   const skipLink = page.getByRole("link", { name: "Skip to content" });
   await expect(skipLink).toBeFocused();
@@ -72,23 +76,24 @@ test("public controls support keyboard focus, readable contrast and labelled for
 
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") {
+      await page.goto("/");
       await page.getByRole("button", { name: "Switch to dark mode" }).click();
       await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
-      await page.goto("/");
-      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     }
+    await page.goto("/services");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const colors = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement);
       const card = document.querySelector(".service-card");
-      const metadata = document.querySelector(".service-meta");
-      if (!card || !metadata) throw new Error("Staging service content is unavailable.");
+      const detail = document.querySelector(".service-rows dd");
+      if (!card || !detail) throw new Error("Staging service content is unavailable.");
       return {
         theme: document.documentElement.dataset.theme,
         ink: getComputedStyle(document.body).color,
         surface: getComputedStyle(document.body).backgroundColor,
         inkSoft: style.getPropertyValue("--ink-soft").trim(),
         eyebrow: getComputedStyle(document.querySelector(".eyebrow")!).color,
-        cardText: getComputedStyle(metadata).color,
+        cardText: getComputedStyle(detail).color,
         cardSurface: getComputedStyle(card).backgroundColor,
         controlBorder: style.getPropertyValue("--control-border").trim(),
         focusRing: style.getPropertyValue("--focus-ring").trim(),
