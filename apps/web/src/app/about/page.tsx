@@ -1,19 +1,27 @@
-import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { DraftNote } from "@/components/content-status-note";
-import { isVisible, publicLinks } from "@/lib/content";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import { Reveal } from "@/components/reveal";
+import { SafeImage } from "@/components/safe-image";
+import { UrgentSupport } from "@/components/urgent-support";
+import { publicLinks } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 import { siteContent } from "@sheba/shared";
 
-export const metadata: Metadata = {
-  title: "Our approach",
-  description: "Meet Dorcas Marangu and learn about the approach at Shebawells Therapies.",
-};
+export const metadata = buildPageMetadata({
+  title: "About",
+  description:
+    "Meet Dorcas Marangu at Shebawells Therapies — Counseling Psychologist and Marriage & Family Therapist with 9 years of experience in Nairobi and online across Kenya.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   const approach = siteContent.approach;
   const links = publicLinks();
+  const verification = siteContent.identity.verification.value;
+  const approvedServices = siteContent.services.filter(
+    (s) => s.status === "APPROVED" && s.value.feeLabel,
+  );
+
   return (
     <>
       <section className="page-hero">
@@ -21,43 +29,79 @@ export default function AboutPage() {
           <span className="eyebrow">The practice</span>
           <h1>Meet {siteContent.identity.practitioner.value}.</h1>
           <p>
-            {siteContent.identity.title.value} at {siteContent.identity.name.value}, in{" "}
-            {siteContent.identity.location.value}.
+            {siteContent.identity.title.value} · {siteContent.identity.experienceYears.value} years’
+            experience in {siteContent.identity.location.value}.
           </p>
         </div>
       </section>
+
       <section className="content-section">
         <div className="container about-grid">
-          <div className="about-art" aria-hidden="true">
-            <div className="about-emblem">
-              <Image
-                src={siteContent.brandAssets.logoMark.value}
-                width={90}
-                height={80}
-                alt=""
-              />
+          <div className="about-portrait-wrap">
+            <div className="about-circle-stage">
+              <div className="about-circle-ring" aria-hidden="true" />
+              <div className="about-circle-frame">
+                <SafeImage
+                  className="about-circle-img"
+                  src={siteContent.brandAssets.portrait.value}
+                  alt="Portrait of Dorcas Marangu, Counseling Psychologist and Marriage & Family Therapist at Shebawells Therapies"
+                  fallbackLabel="Dorcas Marangu"
+                  fallbackMonogram="DM"
+                  width={1200}
+                  height={989}
+                  sizes="(max-width: 680px) 78vw, 340px"
+                  priority
+                />
+              </div>
+            </div>
+            <div className="about-quick-facts">
+              <p>
+                <strong>Languages:</strong> {siteContent.identity.languages.value.join(", ")}
+              </p>
+              <p>
+                <strong>Formats:</strong> {siteContent.identity.sessionFormats.value.join(" & ")}
+              </p>
+              <p>
+                <strong>Sessions:</strong>{" "}
+                {approvedServices
+                  .map((s) => `${s.value.name} (${s.value.feeLabel?.replace(/KSH/i, "KSh")})`)
+                  .join(" · ")}
+              </p>
+              <p>
+                <strong>Faith option:</strong> {siteContent.identity.faithApproach.value}
+              </p>
+              <a
+                className="trust-link"
+                href={verification.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ShieldCheck size={15} aria-hidden="true" />
+                {verification.label}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
             </div>
           </div>
-          <div className="about-text">
-            <span className="eyebrow">Registration</span>
-            <p className="registration-line">{siteContent.identity.registration.value}</p>
-            <h2>An integrative approach.</h2>
+
+          <Reveal className="about-text">
+            <h2>Background &amp; experience.</h2>
+            <p>{approach.practitionerWords.value}</p>
+            <h2>An integrative, practical approach.</h2>
             <p>{approach.publicDescription.value}</p>
             <p>
-              Sessions are {siteContent.identity.sessionLengthMinutes.value} minutes, offered{" "}
+              <strong>Who Dorcas works with:</strong> {approach.whoWeSupport.value}
+            </p>
+            <p>
+              Sessions are offered{" "}
               {siteContent.identity.sessionFormats.value
                 .map((format) => format.toLowerCase())
                 .join(" and ")}{" "}
-              in {siteContent.identity.location.value}.
+              in {siteContent.identity.location.value} and across Kenya, in{" "}
+              {siteContent.identity.languages.value.join(" or ")}.{" "}
+              {siteContent.identity.faithApproach.value}.
             </p>
-            {isVisible(approach.practitionerWords.status) && (
-              <div className="draft-copy">
-                <DraftNote status={approach.practitionerWords.status} />
-                <p>{approach.practitionerWords.value}</p>
-              </div>
-            )}
             <div className="hero-actions" style={{ marginTop: 28 }}>
-              <Link className="button button-dark" href="/contact">
+              <Link className="button button-forest" href="/contact">
                 Get in touch <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
               {links.services && (
@@ -66,21 +110,27 @@ export default function AboutPage() {
                 </Link>
               )}
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
+
       <section className="section section-paper">
         <div className="container">
-          <span className="eyebrow">Areas of support</span>
-          <h2 className="section-title">You can bring what is on your mind.</h2>
-          <ul className="concern-list">
-            {siteContent.concerns.support.value.map((concern) => (
-              <li key={concern}>{concern}</li>
-            ))}
-          </ul>
-          <p className="form-hint" style={{ marginTop: 28 }}>
-            {siteContent.careNotice.value}
-          </p>
+          <Reveal>
+            <span className="eyebrow">Areas of support</span>
+            <h2 className="section-title">You can bring what is on your mind.</h2>
+            <ul className="concern-pills" aria-label="Areas of support">
+              {siteContent.concerns.support.value.map((concern) => (
+                <li key={concern}>{concern}</li>
+              ))}
+            </ul>
+            <div style={{ marginTop: 32 }}>
+              <p className="form-hint" style={{ marginBottom: 16 }}>
+                {siteContent.careNotice.value}
+              </p>
+              <UrgentSupport />
+            </div>
+          </Reveal>
         </div>
       </section>
     </>

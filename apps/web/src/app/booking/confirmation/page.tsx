@@ -1,44 +1,52 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DraftNote } from "@/components/content-status-note";
-import { isVisible, publicLinks } from "@/lib/content";
-import { siteContent } from "@sheba/shared";
+import { publicLinks } from "@/lib/content";
+import { getPublicSettings } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Request received", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Request Received",
+  robots: { index: false, follow: false },
+};
 
-export default async function BookingConfirmationPage({ searchParams }: { searchParams: Promise<{ reference?: string }> }) {
+export default async function BookingConfirmationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reference?: string }>;
+}) {
   if (!publicLinks().booking) notFound();
   const { reference } = await searchParams;
-  const showDraftResponse = isVisible(siteContent.booking.requestResponse.status);
+  const settings = await getPublicSettings();
+
   return (
     <>
-      <section className="page-hero">
+      <section className="page-hero page-hero-compact">
         <div className="container">
-          <DraftNote status={siteContent.booking.requestResponse.status} />
           <span className="eyebrow">Thank you</span>
-          <h1>Your request has been received.</h1>
-          <p>It is not confirmed until the practice replies.</p>
+          <h1>We’ve received your request.</h1>
+          <p>Your slot is held as pending until the practice confirms it directly with you.</p>
         </div>
       </section>
       <section className="content-section">
-        <div className="success-panel" role="status">
-          <span className="success-icon" aria-hidden="true">✓</span>
-          <h2>Thank you for reaching out.</h2>
-          <p>
-            {showDraftResponse
-              ? siteContent.booking.requestResponse.value
-              : "We have received your session request. It remains pending until the practice contacts you to confirm."}
-          </p>
-          {reference && (
-            <p className="booking-summary">
-              <strong>Reference:</strong> {reference}
+        <div className="container">
+          <div className="success-panel" role="status" aria-live="polite">
+            <span className="success-icon" aria-hidden="true">✓</span>
+            <h2>Thank you for taking this step.</h2>
+            <p>
+              {settings.responseTimeConfirmed && settings.responseTimeText
+                ? settings.responseTimeText
+                : "We will follow up using the contact details you shared to confirm your session."}
             </p>
-          )}
-          <div style={{ marginTop: 24 }}>
-            <Link className="button button-dark" href="/">
-              Return home <span aria-hidden="true">↗</span>
-            </Link>
+            {reference && (
+              <p className="booking-summary">
+                <strong>Reference:</strong> {reference}
+              </p>
+            )}
+            <div style={{ marginTop: 24 }}>
+              <Link className="button button-forest" href="/">
+                Return home <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>

@@ -8,7 +8,7 @@
     "start": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsx --test src/availability/availability.logic.spec.ts src/auth/auth.service.spec.ts src/admin/booking-status.spec.ts src/content-publication.spec.ts src/privacy-consent.spec.ts src/services/public-settings.controller.spec.ts src/bookings/bookings.service.spec.ts src/bookings/postgres.integration.spec.ts",
+    "test": "tsx --test src/availability/availability.logic.spec.ts src/auth/auth.service.spec.ts src/admin/booking-status.spec.ts src/content-publication.spec.ts src/privacy-consent.spec.ts src/legal.spec.ts src/services/public-settings.controller.spec.ts src/bookings/bookings.service.spec.ts src/bookings/postgres.integration.spec.ts",
     "test:integration": "cross-env RUN_DB_INTEGRATION=true tsx --test src/bookings/postgres.integration.spec.ts"
   },
   "dependencies": {

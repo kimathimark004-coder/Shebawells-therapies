@@ -1,10 +1,31 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards, BadRequestException } from "@nestjs/common";
-import { IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from "class-validator";
 import { Request } from "express";
-import { PrismaService } from "../prisma/prisma.service";
+import { extractYoutubeVideoId, isSafeMediaUrl } from "@sheba/shared";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuditService } from "../audit/audit.service";
-import { approvedJournalSlugs } from "@sheba/shared";
+import { PrismaService } from "../prisma/prisma.service";
 
 type AdminRequest = Request & { admin: { id: string } };
 
@@ -15,16 +36,33 @@ class PostDto {
   @IsObject() body!: { blocks: Array<{ type: "paragraph" | "heading"; text: string }> };
   @IsIn(["DRAFT", "PUBLISHED"]) status!: "DRAFT" | "PUBLISHED";
   @IsOptional() @IsString() @MaxLength(100) authorDisplayName?: string | null;
+  @IsOptional() @IsString() @MaxLength(80) category?: string | null;
+  @IsOptional() @IsString() @MaxLength(500) coverImageUrl?: string | null;
+  @IsOptional() @IsString() @MaxLength(500) youtubeUrl?: string | null;
   @IsOptional() @IsString() @MaxLength(180) seoTitle?: string | null;
   @IsOptional() @IsString() @MaxLength(300) seoDescription?: string | null;
 }
 
-function assertStructuredBody(body: PostDto["body"]) {
-  if (!body || !Array.isArray(body.blocks) || body.blocks.length > 100) throw new BadRequestException("Journal content must contain structured text blocks.");
+function assertStructuredBody(body: PostDto["body"], status: PostDto["status"]) {
+  if (!body || !Array.isArray(body.blocks) || body.blocks.length > 100) {
+    throw new BadRequestException("Journal content must contain structured text blocks.");
+  }
+  if (status === "PUBLISHED" && body.blocks.filter((b) => b.text?.trim()).length === 0) {
+    throw new BadRequestException("Add at least one paragraph before publishing.");
+  }
   for (const block of body.blocks) {
     if (!block || !["paragraph", "heading"].includes(block.type) || typeof block.text !== "string" || block.text.length > 5000) {
       throw new BadRequestException("Journal blocks may only contain plain text headings and paragraphs.");
     }
+  }
+}
+
+function assertMediaFields(body: PostDto) {
+  if (body.coverImageUrl?.trim() && !isSafeMediaUrl(body.coverImageUrl)) {
+    throw new BadRequestException("Cover image must be a relative path (/...) or an https:// URL.");
+  }
+  if (body.youtubeUrl?.trim() && !extractYoutubeVideoId(body.youtubeUrl)) {
+    throw new BadRequestException("Enter a valid YouTube link (youtube.com/watch?v=... or youtu.be/...).");
   }
 }
 
@@ -33,27 +71,44 @@ export class JournalController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  async list(@Query("page") pageText?: string, @Query("q") query = "", @Query("pageSize") sizeText?: string) {
-    const slugs = approvedJournalSlugs();
-    if (slugs.length === 0) {
-      const page = Math.max(1, Number(pageText) || 1);
-      return { items: [], page, pageSize: Math.min(20, Math.max(1, Number(sizeText) || 9)), total: 0, totalPages: 0 };
-    }
+  async list(
+    @Query("page") pageText?: string,
+    @Query("q") query = "",
+    @Query("pageSize") sizeText?: string,
+    @Query("category") category = "",
+  ) {
     const page = Math.max(1, Number(pageText) || 1);
     const pageSize = Math.min(20, Math.max(1, Number(sizeText) || 9));
     const where = {
       status: "PUBLISHED" as const,
-      slug: { in: slugs },
-      ...(query.trim() ? { OR: [
-        { title: { contains: query.trim(), mode: "insensitive" as const } },
-        { excerpt: { contains: query.trim(), mode: "insensitive" as const } },
-      ] } : {}),
+      ...(category.trim() ? { category: { equals: category.trim(), mode: "insensitive" as const } } : {}),
+      ...(query.trim()
+        ? {
+            OR: [
+              { title: { contains: query.trim(), mode: "insensitive" as const } },
+              { excerpt: { contains: query.trim(), mode: "insensitive" as const } },
+              { category: { contains: query.trim(), mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.journalPost.findMany({
-        where, orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
-        skip: (page - 1) * pageSize, take: pageSize,
-        select: { title: true, slug: true, excerpt: true, authorDisplayName: true, publishedAt: true },
+        where,
+        orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          title: true,
+          slug: true,
+          excerpt: true,
+          body: true,
+          authorDisplayName: true,
+          publishedAt: true,
+          category: true,
+          coverImageUrl: true,
+          youtubeUrl: true,
+        },
       }),
       this.prisma.journalPost.count({ where }),
     ]);
@@ -62,10 +117,21 @@ export class JournalController {
 
   @Get(":slug")
   one(@Param("slug") slug: string) {
-    if (!approvedJournalSlugs().some((approvedSlug) => approvedSlug === slug)) return null;
     return this.prisma.journalPost.findFirst({
       where: { slug, status: "PUBLISHED" },
-      select: { title: true, slug: true, excerpt: true, body: true, authorDisplayName: true, publishedAt: true, seoTitle: true, seoDescription: true },
+      select: {
+        title: true,
+        slug: true,
+        excerpt: true,
+        body: true,
+        authorDisplayName: true,
+        publishedAt: true,
+        category: true,
+        coverImageUrl: true,
+        youtubeUrl: true,
+        seoTitle: true,
+        seoDescription: true,
+      },
     });
   }
 }
@@ -82,8 +148,18 @@ export class AdminJournalController {
 
   @Post()
   async create(@Body() body: PostDto, @Req() req: AdminRequest) {
-    assertStructuredBody(body.body);
-    const data = { ...body, publishedAt: body.status === "PUBLISHED" ? new Date() : null };
+    assertStructuredBody(body.body, body.status);
+    assertMediaFields(body);
+    const data = {
+      ...body,
+      category: body.category?.trim() || null,
+      coverImageUrl: body.coverImageUrl?.trim() || null,
+      youtubeUrl: body.youtubeUrl?.trim() || null,
+      authorDisplayName: body.authorDisplayName?.trim() || null,
+      seoTitle: body.seoTitle?.trim() || null,
+      seoDescription: body.seoDescription?.trim() || null,
+      publishedAt: body.status === "PUBLISHED" ? new Date() : null,
+    };
     const post = await this.prisma.journalPost.create({ data });
     await this.audit.write(req.admin.id, body.status === "PUBLISHED" ? "journal.published" : "journal.created", "journal", post.id);
     return post;
@@ -91,10 +167,24 @@ export class AdminJournalController {
 
   @Patch(":id")
   async update(@Param("id") id: string, @Body() body: PostDto, @Req() req: AdminRequest) {
-    if (body.body) assertStructuredBody(body.body);
+    const existing = await this.prisma.journalPost.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("Article not found.");
+    assertStructuredBody(body.body, body.status);
+    assertMediaFields(body);
+    const nextPublishedAt =
+      body.status === "PUBLISHED" ? existing.publishedAt ?? new Date() : null;
     const post = await this.prisma.journalPost.update({
       where: { id },
-      data: { ...body, ...(body.status === "PUBLISHED" ? { publishedAt: new Date() } : body.status === "DRAFT" ? { publishedAt: null } : {}) },
+      data: {
+        ...body,
+        category: body.category?.trim() || null,
+        coverImageUrl: body.coverImageUrl?.trim() || null,
+        youtubeUrl: body.youtubeUrl?.trim() || null,
+        authorDisplayName: body.authorDisplayName?.trim() || null,
+        seoTitle: body.seoTitle?.trim() || null,
+        seoDescription: body.seoDescription?.trim() || null,
+        publishedAt: nextPublishedAt,
+      },
     });
     await this.audit.write(req.admin.id, body.status === "PUBLISHED" ? "journal.published" : "journal.updated", "journal", id);
     return post;

@@ -7,6 +7,7 @@ import { ServicesModule } from "./services/services.module";
 import { JournalModule } from "./journal/journal.module";
 import { ContactModule } from "./contact/contact.module";
 import { AdminModule } from "./admin/admin.module";
+import { ReviewsModule } from "./reviews/reviews.module";
 import { RateLimitService } from "./rate-limit/rate-limit.service";
 import { AuditService } from "./audit/audit.service";
 import { Global } from "@nestjs/common";
@@ -18,7 +19,7 @@ import { HealthController } from "./health.controller";
 class CoreModule {}
 
 @Module({
-  imports: [PrismaModule, CoreModule, AuthModule, BookingsModule, AvailabilityModule, ServicesModule, JournalModule, ContactModule, AdminModule],
+  imports: [PrismaModule, CoreModule, AuthModule, BookingsModule, AvailabilityModule, ServicesModule, JournalModule, ContactModule, AdminModule, ReviewsModule],
   controllers: [HealthController],
 })
 export class AppModule {}

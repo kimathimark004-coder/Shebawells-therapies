@@ -24,6 +24,17 @@ enum JournalStatus {
   PUBLISHED
 }
 
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+enum ReviewDisplayMode {
+  FIRST_NAME
+  ANONYMOUS
+}
+
 model AdminUser {
   id           String      @id @default(cuid())
   email        String      @unique
@@ -92,9 +103,13 @@ model Booking {
   endAt          DateTime      @db.Timestamptz(3)
   busyUntil      DateTime      @db.Timestamptz(3)
   timezone       String
-  status         BookingStatus @default(PENDING)
-  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  status               BookingStatus @default(PENDING)
+  reviewTokenHash      String?       @unique
+  reviewTokenExpiresAt DateTime?     @db.Timestamptz(3)
+  reviewTokenUsedAt    DateTime?     @db.Timestamptz(3)
+  review               Review?
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
 
   @@index([startAt, status])
   @@index([status, createdAt])
@@ -110,6 +125,9 @@ model JournalPost {
   authorDisplayName  String?
   publishedAt        DateTime?     @db.Timestamptz(3)
   seoTitle           String?
+  coverImageUrl      String?
+  category           String?
+  youtubeUrl         String?
   seoDescription     String?
   createdAt          DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
@@ -155,4 +173,21 @@ model AppSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Review {
+  id               String            @id @default(cuid())
+  bookingId        String            @unique
+  booking          Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  rating           Int
+  content          String
+  displayMode      ReviewDisplayMode @default(ANONYMOUS)
+  displayName      String
+  consentToPublish Boolean
+  status           ReviewStatus      @default(PENDING)
+  approvedAt       DateTime?         @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
 }
